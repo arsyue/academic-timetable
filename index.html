@@ -1,0 +1,2529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Academic Timetable Studio - Local</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --ink: #102a4c;
+      --muted: #62708a;
+      --line: #8a94a6;
+      --panel: #ffffff;
+      --blue: #245b9e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    aside {
+      background: #fff;
+      border-right: 1px solid #d5ddea;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    h1 { font-size: 20px; margin: 0 0 18px; }
+    h2 { margin: 0 0 4px; font-size: 21px; }
+    h3 { margin: 0 0 12px; }
+    p { margin: 0; color: var(--muted); }
+    nav { display: grid; gap: 8px; }
+    .version-tools { display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #d5ddea; }
+    .version-tools button { width: 100%; }
+    .version-status { min-height: 16px; color: var(--muted); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+    .version-status a { color: var(--blue); font-weight: 700; }
+    button, input, select {
+      font: inherit;
+      color: var(--ink);
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #c9d3e3;
+      background: #fff;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    button.active, .primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+      font-weight: 700;
+    }
+    main { padding: 14px; min-width: 0; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: flex-start;
+    }
+    .export-status {
+      flex-basis: 100%;
+      min-height: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+    .export-status a { color: var(--blue); font-weight: 700; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .group-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .group-tools input {
+      border: 1px solid #c9d3e3;
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #fff;
+      min-width: 180px;
+    }
+    .table-wrap, .mini-wrap {
+      overflow: auto;
+      border: 1px solid #b7c0cf;
+      background: #fff;
+    }
+    table { border-collapse: collapse; width: 100%; }
+    .timetable { min-width: 920px; }
+    th, td {
+      border: 1px solid var(--line);
+      text-align: center;
+      vertical-align: middle;
+    }
+    th {
+      background: #d9e2f3;
+      padding: 6px 6px;
+      color: #173d72;
+      font-size: 13px;
+    }
+    td { height: 48px; padding: 0; }
+    .period, .time { background: #e8eef8; font-weight: 700; width: 72px; }
+    .time { width: 104px; }
+    .time input { width: 100%; border: 0; background: transparent; text-align: center; font-weight: 700; min-width: 0; }
+    .period-menu-wrap { position: relative; height: 100%; min-height: 48px; display: grid; place-items: center; }
+    .period-label-button { width: 100%; height: 100%; min-height: 48px; border: 0; background: transparent; padding: 4px; font-weight: 700; }
+    .period-label-button:hover, .period-label-button[aria-expanded="true"] { background: #dce6f5; }
+    .period-popover { position: absolute; left: 6px; top: calc(100% - 5px); z-index: 20; display: grid; gap: 4px; min-width: 126px; padding: 6px; background: #fff; border: 1px solid #b7c0cf; border-radius: 6px; box-shadow: 0 6px 18px rgba(16, 42, 76, 0.18); }
+    .period-popover.hidden { display: none; }
+    .period-popover button { width: 100%; text-align: left; white-space: nowrap; padding: 6px 8px; }
+    .stack { display: grid; grid-template-rows: 1fr 1fr; min-height: 48px; position: relative; }
+    .stack.merged { grid-template-rows: 1fr; }
+    .lesson {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      padding: 2px 26px 2px 4px;
+    }
+    .lesson + .lesson { border-top: 1px solid rgba(16, 42, 76, 0.25); }
+    .lesson select {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: center;
+      font-weight: 700;
+      appearance: none;
+      font-size: 12px;
+    }
+    .lesson span { font-size: 10px; color: #415271; }
+    .cell-tools {
+      position: absolute;
+      right: 3px;
+      top: 3px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 2;
+    }
+    .cell-action {
+      border: 1px solid #9fb0c8;
+      background: rgba(255, 255, 255, 0.82);
+      color: #173d72;
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-size: 10px;
+      line-height: 1;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid #d5ddea;
+      border-radius: 8px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .card input, .card select, .panel input, .panel select {
+      width: 100%;
+      border: 1px solid #c9d3e3;
+      border-radius: 6px;
+      padding: 9px 10px;
+      background: #fff;
+    }
+    .course-controls {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) 210px minmax(260px, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .course-controls input, .course-controls select {
+      width: 100%;
+      border: 1px solid #c9d3e3;
+      border-radius: 6px;
+      padding: 9px 10px;
+      background: #fff;
+    }
+    .course-table { min-width: 900px; }
+    .course-table th { text-align: left; }
+    .course-table td { height: auto; padding: 6px; text-align: left; }
+    .course-table input, .course-table select {
+      width: 100%;
+      border: 1px solid #d5ddea;
+      border-radius: 4px;
+      padding: 7px 8px;
+      background: #fff;
+    }
+    .course-table .course-color { width: 70px; }
+    .course-table .course-id { width: 170px; }
+    .course-table .course-actions { width: 176px; }
+    .course-table .course-group { width: 90px; color: var(--muted); font-weight: 700; }
+    .course-action-buttons { display: flex; gap: 6px; }
+    .course-roster {
+      margin: 12px 0;
+      padding: 12px 0;
+      border-top: 1px solid #d5ddea;
+      border-bottom: 1px solid #d5ddea;
+    }
+    .course-roster-header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+    .course-roster-header h3 { margin-bottom: 3px; }
+    .course-roster-meta { color: var(--muted); font-size: 12px; }
+    .roster-table { min-width: 620px; }
+    .roster-table th { text-align: left; }
+    .roster-table td { height: auto; padding: 8px; text-align: left; }
+    .roster-number { width: 64px; text-align: center !important; }
+    .roster-group { width: 150px; }
+    .course-tabs { margin-top: 0; }
+    .course-tabs button { padding: 6px 10px; }
+    .course-tab-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+    .course-tab-row .course-tabs { flex: 1; margin-bottom: 0; }
+    .course-color-cell { text-align: center !important; }
+    .color-swatch-button { width: 48px; height: 34px; padding: 4px; }
+    .color-swatch-button span { display: block; width: 100%; height: 100%; border: 1px solid #778398; border-radius: 2px; }
+    .color-dialog { width: min(360px, calc(100vw - 28px)); border: 1px solid #b7c0cf; border-radius: 8px; padding: 14px; color: var(--ink); box-shadow: 0 16px 44px rgba(16, 42, 76, 0.28); }
+    .color-dialog::backdrop { background: rgba(16, 42, 76, 0.32); }
+    .color-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .color-dialog-header h3 { margin: 0; font-size: 17px; }
+    .dialog-close { width: 32px; height: 32px; padding: 0; font-size: 22px; line-height: 1; }
+    .color-palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .palette-section + .palette-section { margin-top: 12px; }
+    .palette-label { margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .empty-palette { margin: 0; padding: 8px 0; font-size: 12px; }
+    .palette-swatch { aspect-ratio: 1; min-width: 0; padding: 4px; }
+    .palette-swatch span { display: block; width: 100%; height: 100%; min-height: 34px; border: 1px solid #778398; border-radius: 2px; }
+    .palette-swatch.active { outline: 3px solid var(--blue); outline-offset: 1px; }
+    .custom-color-row { display: grid; grid-template-columns: 54px 1fr; gap: 8px; align-items: stretch; margin-top: 12px; padding-top: 12px; border-top: 1px solid #d5ddea; }
+    .custom-color-row input[type="color"] { width: 54px; height: 38px; padding: 3px; border: 1px solid #c9d3e3; border-radius: 6px; background: #fff; }
+    .palette-delete { width: 100%; margin-top: 8px; }
+    .student-course-controls {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      margin: 6px 0 2px;
+    }
+    .student-course-controls input {
+      width: 100%;
+      border: 1px solid #c9d3e3;
+      border-radius: 6px;
+      padding: 9px 10px;
+      background: #fff;
+    }
+    .student-course-table { min-width: 760px; }
+    .student-course-table th { text-align: left; }
+    .student-course-table td { height: auto; padding: 6px; text-align: left; }
+    .student-course-table .pick { width: 70px; text-align: center; }
+    .student-course-table .group { width: 90px; color: var(--muted); font-weight: 700; }
+    .student-course-table tr.selected { background: #f2f7ff; }
+    .danger {
+      border-color: #d28b8b;
+      color: #8a1f1f;
+      background: #fff6f6;
+    }
+    input[type="color"] { height: 39px; padding: 2px; }
+    .split { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
+    .list { display: grid; gap: 8px; align-content: start; }
+    .student-picker { display: grid; gap: 10px; align-content: start; }
+    .student-picker label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .student-picker select { width: 100%; border: 1px solid #c9d3e3; border-radius: 6px; padding: 9px 10px; background: #fff; }
+    .student-count { color: var(--muted); font-size: 12px; }
+    .empty-student { min-height: 180px; align-content: center; text-align: center; }
+    .teacher-summary { margin-top: 12px; padding-top: 12px; border-top: 1px solid #d5ddea; }
+    .teacher-summary h3 { margin-bottom: 8px; font-size: 15px; }
+    .teacher-summary-grid { display: grid; grid-template-columns: repeat(6, minmax(90px, 1fr)); gap: 8px; }
+    .teacher-summary-item { padding: 8px; border: 1px solid #d5ddea; border-radius: 6px; background: #fff; text-align: center; }
+    .teacher-summary-item strong { display: block; margin-bottom: 3px; font-size: 18px; }
+    .teacher-summary-item span { color: var(--muted); font-size: 11px; }
+    .teacher-summary-total { background: #e8eef8; border-color: #aebbd0; }
+    .workload-controls { display: grid; grid-template-columns: minmax(260px, 1fr) 220px; gap: 10px; margin-bottom: 12px; }
+    .workload-controls input, .workload-controls select {
+      width: 100%;
+      border: 1px solid #c9d3e3;
+      border-radius: 6px;
+      padding: 9px 10px;
+      background: #fff;
+    }
+    .workload-table { min-width: 760px; }
+    .workload-table th { text-align: left; }
+    .workload-table th:first-child, .workload-table td:first-child { width: 190px; }
+    .workload-table th:nth-child(2), .workload-table td:nth-child(2) { width: 130px; text-align: center; }
+    .workload-table td { height: auto; padding: 8px; text-align: left; vertical-align: top; }
+    .workload-teacher { font-weight: 800; }
+    .workload-breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 18px; }
+    .workload-class { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #e2e7ef; }
+    .workload-class span { font-weight: 700; }
+    .workload-class strong { min-width: 28px; text-align: right; font-size: 15px; }
+    .workload-empty { color: var(--muted); text-align: center; }
+    .workload-total { font-size: 20px; font-weight: 800; }
+    .conflict-summary { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .conflict-summary span { padding: 7px 10px; border: 1px solid #c9d3e3; background: #fff; font-size: 12px; }
+    .conflict-summary strong { margin-right: 4px; font-size: 16px; }
+    .conflict-table { min-width: 980px; }
+    .conflict-table th { text-align: left; }
+    .conflict-table td { height: auto; padding: 8px; text-align: left; vertical-align: top; }
+    .conflict-type { width: 120px; font-weight: 800; }
+    .conflict-resource { width: 170px; font-weight: 700; }
+    .conflict-lessons { display: grid; gap: 5px; }
+    .conflict-lesson { padding-bottom: 5px; border-bottom: 1px solid #e2e7ef; }
+    .conflict-lesson:last-child { padding-bottom: 0; border-bottom: 0; }
+    .conflict-lesson strong { display: block; }
+    .conflict-lesson span { color: var(--muted); font-size: 11px; }
+    .student-conflict-choice { display: grid; grid-template-columns: minmax(210px, 1fr) auto; gap: 8px; align-items: center; margin-top: 8px; }
+    .student-conflict-choice select { width: 100%; min-width: 0; border: 1px solid #c9d3e3; border-radius: 6px; padding: 7px 9px; background: #fff; }
+    .conflict-suggestions { margin-top: 16px; padding-top: 14px; border-top: 1px solid #c9d3e3; }
+    .conflict-suggestions h3 { margin-bottom: 8px; }
+    .conflict-suggestions ol { margin: 0; padding-left: 28px; }
+    .conflict-suggestions li { padding: 8px 6px; border-bottom: 1px solid #e2e7ef; }
+    .conflict-suggestions li:last-child { border-bottom: 0; }
+    .conflict-suggestions strong { display: block; margin-bottom: 3px; }
+    .conflict-suggestions span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .availability-table td { height: auto; min-height: 48px; vertical-align: top; }
+    .availability-list { display: grid; gap: 5px; min-height: 48px; padding: 7px; text-align: left; }
+    .availability-teacher { padding-bottom: 5px; border-bottom: 1px solid #e2e7ef; }
+    .availability-teacher:last-child { padding-bottom: 0; border-bottom: 0; }
+    .availability-teacher strong { display: block; font-size: 12px; }
+    .availability-teacher span { display: block; color: var(--muted); font-size: 10px; line-height: 1.3; }
+    .timetable-headline { margin: 6px 0 12px; text-align: center; font-size: 26px; }
+    .self-study-table td { height: auto; min-height: 48px; }
+    .self-study-names { display: grid; gap: 3px; min-height: 48px; padding: 7px; align-content: center; text-align: left; }
+    .self-study-names span { display: block; font-size: 12px; font-weight: 700; }
+    .self-study-names .none { color: var(--muted); font-weight: 400; text-align: center; }
+    .teacher-roster-section { margin-top: 20px; }
+    .teacher-roster-table td { height: auto; min-height: 58px; vertical-align: top; }
+    .teacher-roster-cell { display: grid; min-height: 58px; text-align: left; }
+    .teacher-roster-course { padding: 7px; }
+    .teacher-roster-course + .teacher-roster-course { border-top: 1px solid #aeb8c8; }
+    .teacher-roster-course strong { display: block; margin-bottom: 4px; font-size: 12px; }
+    .teacher-roster-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+    .teacher-roster-course span { display: block; min-width: 0; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+    .teacher-roster-course .none, .teacher-roster-cell > .none { color: var(--muted); font-weight: 400; text-align: center; align-self: center; }
+    .teacher-output-actions { display: grid; gap: 8px; margin: 10px 0 16px; }
+    .teacher-output-row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+    .teacher-output-row strong { width: 118px; font-size: 12px; color: var(--muted); }
+    .panel {
+      background: var(--panel);
+      border: 1px solid #d5ddea;
+      border-radius: 8px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px;
+    }
+    .checks label {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid #d5ddea;
+      border-radius: 6px;
+      padding: 8px;
+      background: #f9fbff;
+    }
+    .exports { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .student-builder { display: grid; gap: 10px; margin-bottom: 16px; }
+    .builder-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+    .builder-tools > div { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .print-grid { display: grid; gap: 16px; }
+    .teacher-print { display: grid; gap: 10px; }
+    .readonly-lesson {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      padding: 3px 6px;
+      min-height: 24px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .readonly-lesson span { font-size: 10px; color: #415271; font-weight: 400; }
+    .mini-wrap { max-height: 420px; }
+    .mini { min-width: 720px; font-size: 12px; }
+    .mini td { padding: 8px; height: auto; min-width: 110px; }
+    .mini tr:first-child td, .mini tr:nth-child(2) td { background: #d9e2f3; font-weight: 700; }
+    #printArea { display: none; }
+    .hidden { display: none; }
+    @media (max-width: 900px) {
+      .shell, .split, .exports, .course-controls, .student-course-controls { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; }
+      .toolbar { flex-direction: column; }
+      .toolbar-actions { justify-content: flex-start; }
+      .export-status { text-align: left; }
+      .course-tab-row { flex-direction: column; }
+      .teacher-summary-grid { grid-template-columns: repeat(2, minmax(100px, 1fr)); }
+      .workload-controls { grid-template-columns: 1fr; }
+      .teacher-output-row strong { width: 100%; }
+    }
+    @media print {
+      @page { size: landscape; margin: 8mm; }
+      body { background: #fff; }
+      .shell { display: none !important; }
+      #printArea { display: block; }
+      .print-sheet { break-after: page; page-break-after: always; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .print-sheet:last-child { break-after: auto; page-break-after: auto; }
+      .print-sheet h2 { margin: 0 0 8px; text-align: center; font-size: 18px; }
+      .print-sheet .timetable { min-width: 0; table-layout: fixed; }
+      .print-sheet th { font-size: 10px; padding: 4px; }
+      .print-sheet td { height: 38px; }
+      .print-sheet .period { width: 44px; }
+      .print-sheet .time { width: 82px; }
+      .print-sheet .readonly-lesson { min-height: 19px; padding: 2px 3px; font-size: 9px; }
+      .print-sheet .readonly-lesson span { font-size: 8px; }
+      .print-sheet .teacher-roster-cell { min-height: 38px; }
+      .print-sheet .teacher-roster-course { padding: 3px; }
+      .print-sheet .teacher-roster-course strong { font-size: 9px; }
+      .print-sheet .teacher-roster-course span { font-size: 8px; }
+      .print-sheet .roster-table { min-width: 0; }
+      .print-sheet .roster-table th, .print-sheet .roster-table td { padding: 6px; font-size: 11px; text-align: left; }
+      .print-sheet .roster-table td { height: 28px; }
+      .print-sheet .roster-meta { margin: 0 0 8px; text-align: center; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <h1>Academic timetable control</h1>
+      <nav>
+        <button class="nav active" data-view="timetable">Timetables</button>
+        <button class="nav" data-view="courses">Courses</button>
+        <button class="nav" data-view="students">Students</button>
+        <button class="nav" data-view="studentPrint">Student Print</button>
+        <button class="nav" data-view="teacherPrint">Teacher Print</button>
+        <button class="nav" data-view="teacherWorkload">Teacher Workload</button>
+        <button class="nav" data-view="teacherAvailability">Teachers' Availability</button>
+        <button class="nav" data-view="arrangementConflict">Arrangement Conflicts</button>
+        <button class="nav" data-view="selfStudy">Self-Study List</button>
+      </nav>
+      <div class="version-tools">
+        <button id="saveVersion" type="button">Save Version</button>
+        <button id="loadVersion" type="button">Load Version</button>
+        <input id="loadVersionFile" type="file" accept=".json,application/json" hidden>
+        <div class="version-status" id="versionStatus" role="status"></div>
+      </div>
+    </aside>
+    <main>
+      <section id="timetableView"></section>
+      <section id="coursesView" class="hidden"></section>
+      <section id="studentsView" class="hidden"></section>
+      <section id="studentPrintView" class="hidden"></section>
+      <section id="teacherPrintView" class="hidden"></section>
+      <section id="teacherWorkloadView" class="hidden"></section>
+      <section id="teacherAvailabilityView" class="hidden"></section>
+      <section id="arrangementConflictView" class="hidden"></section>
+      <section id="selfStudyView" class="hidden"></section>
+    </main>
+  </div>
+  <div id="printArea" aria-hidden="true"></div>
+
+  <script>
+    const days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
+    const defaultPeriods = [
+      ["reg", "Reg", "7:50-8:00"], ["1", "1", "8:00-8:40"], ["2", "2", "8:45-9:25"],
+      ["3", "3", "9:30-10:10"], ["4", "4", "10:15-10:55"], ["5", "5", "11:00-11:40"],
+      ["lunch", "", "11:40-13:30"], ["6", "6", "13:30-14:10"], ["7", "7", "14:15-14:55"],
+      ["8", "8", "15:05-15:45"], ["9", "9", "15:50-16:30"], ["10", "10", "16:35-17:30"],
+      ["11", "11", "17:35-18:50"], ["12", "12", "19:00-19:55"], ["13", "13", "20:05-21:00"]
+    ].map(([id, label, time]) => ({ id, label, time }));
+    let periods = defaultPeriods.map(period => ({ ...period }));
+
+    const courses = [
+      ["registration", "Registration Period", "Homeroom team", "Homeroom", "#e8eef8", true],
+      ["assembly", "Assembly/Homeroom", "Homeroom team", "Hall", "#d9e2f3", true],
+      ["math", "Math", "Math team", "Math rooms", "#e2f0d9", true],
+      ["english", "English", "English team", "English rooms", "#eadcf8", true],
+      ["pe", "PE/Self Study", "PE / study supervisor", "Sports hall / study room", "#e7e6e6", true],
+      ["eca", "ECA", "Activities team", "Campus", "#ffffff", true],
+      ["eca-activities", "ECA/Activities", "Activities team", "Campus", "#ddebf7", true],
+      ["self-study", "Self Study", "", "Study room", "#f2f2f2", true],
+      ["empty", "Empty", "", "", "#ffffff", true],
+      ["a2-further", "Further Math A2", "Stein", "Room A2-FM", "#fff2cc"],
+      ["a2-physics", "Physics A2", "Bill", "Physics Lab", "#ddebf7"],
+      ["a2-chemistry", "Chemistry A2", "Jun", "Chemistry Lab", "#fce4d6"],
+      ["a2-biology", "Biology A2", "Lynn", "Biology Lab", "#b7dee8"],
+      ["a2-economics", "Economics A2", "Justin", "Room E2", "#f4b6d2"],
+      ["a1-further", "Further Math A1", "Stein", "Room A1-FM", "#fff2cc"],
+      ["a1-physics", "Physics A1", "Bill", "Physics Lab", "#ddebf7"],
+      ["a1-chemistry", "Chemistry A1", "Jun", "Chemistry Lab", "#fce4d6"],
+      ["a1-biology", "Biology A1", "Lynn", "Biology Lab", "#b7dee8"],
+      ["a1-economics", "Economics A1", "Justin", "Room E1", "#f4b6d2"],
+      ["g2-physics", "Physics G2", "Nphy", "Physics Lab", "#ddebf7"],
+      ["g2-chemistry", "Chemistry G2", "Nchem", "Chemistry Lab", "#fce4d6"],
+      ["g2-biology", "Biology G2", "Nbio", "Biology Lab", "#b7dee8"],
+      ["g2-economics", "Economics G2", "Necon", "Room G2-E", "#f4b6d2"],
+      ["g1-physics", "Physics G1", "Nphy", "Physics Lab", "#ddebf7"],
+      ["g1-chemistry", "Chemistry G1", "Nchem", "Chemistry Lab", "#fce4d6"],
+      ["g1-biology", "Biology G1", "Nbio", "Biology Lab", "#b7dee8"],
+      ["g1-economics", "Economics G1", "Necon", "Room G1-E", "#f4b6d2"]
+    ].map(([id, name, teacher, room, color, common]) => ({ id, name, teacher, room, color, common: !!common }));
+
+    const special = {
+      lunch: { id: "lunch", name: "Lunch Break", teacher: "", room: "", color: "#ffffff", common: true },
+      dinner: { id: "dinner", name: "Dinner Break", teacher: "", room: "", color: "#ffffff", common: true },
+      study1: { id: "study1", name: "Evening Study Period 1", teacher: "", room: "Study room", color: "#ffffff", common: true },
+      study2: { id: "study2", name: "Evening Study Period 2", teacher: "", room: "Study room", color: "#ffffff", common: true }
+    };
+    const c = (id, lane = "full") => ({ id, lane });
+    const split = (top, bottom) => [c(top, "top"), c(bottom, "bottom")];
+    function emptyTable() {
+      const table = {};
+      periods.forEach(p => {
+        table[p.id] = {};
+        days.forEach(d => table[p.id][d] = []);
+      });
+      return table;
+    }
+    function makeGroup(id, name, entries) {
+      const t = emptyTable();
+      Object.keys(entries).forEach(pid => Object.assign(t[pid], entries[pid]));
+      return { id, name, timetable: t };
+    }
+    function commonTable() {
+      const t = emptyTable();
+      t.reg = allDays("registration");
+      t.lunch = allDays("lunch");
+      t["10"] = allDays("eca");
+      t["11"] = allDays("dinner");
+      t["12"] = allDays("study1");
+      t["13"] = allDays("study2");
+      return t;
+    }
+    const allDays = (id) => Object.fromEntries(days.map(d => [d, [c(id)]]));
+    const groups = [
+      makeGroup("a2", "A2", {
+        reg: allDays("registration"), "1": { MONDAY: [c("assembly")], TUESDAY: [c("a2-further")], WEDNESDAY: [c("a2-physics")], THURSDAY: split("a2-biology", "a2-economics"), FRIDAY: [c("a2-chemistry")] },
+        "2": { MONDAY: [c("a2-physics")], THURSDAY: split("a2-biology", "a2-economics") },
+        "3": { TUESDAY: [c("pe")], WEDNESDAY: [c("pe")], THURSDAY: [c("pe")], FRIDAY: [c("pe")] },
+        "4": { MONDAY: [c("math")], TUESDAY: [c("a2-chemistry")], WEDNESDAY: [c("math")], THURSDAY: [c("a2-physics")], FRIDAY: [c("english")] },
+        lunch: allDays("lunch"), "6": { MONDAY: [c("a2-further")], TUESDAY: split("a2-biology", "a2-economics"), WEDNESDAY: [c("english")], THURSDAY: [c("a2-further")], FRIDAY: [c("math")] },
+        "7": { MONDAY: [c("a2-further")], TUESDAY: split("a2-biology", "a2-economics"), WEDNESDAY: [c("english")], THURSDAY: [c("a2-further")], FRIDAY: [c("math")] },
+        "8": { MONDAY: split("a2-biology", "a2-economics"), TUESDAY: [c("english")], WEDNESDAY: [c("a2-chemistry")], THURSDAY: [c("eca-activities")] },
+        "9": { MONDAY: split("a2-biology", "a2-economics"), TUESDAY: [c("english")], WEDNESDAY: [c("a2-chemistry")], THURSDAY: [c("eca-activities")] },
+        "10": allDays("eca"), "11": allDays("dinner"), "12": allDays("study1"), "13": allDays("study2")
+      }),
+      makeGroup("a1", "A1", {
+        reg: allDays("registration"), "1": { MONDAY: [c("assembly")], TUESDAY: [c("a1-chemistry")], WEDNESDAY: split("a1-biology", "a1-economics"), THURSDAY: [c("a1-physics")], FRIDAY: [c("a1-further")] },
+        "2": { MONDAY: split("a1-biology", "a1-economics"), WEDNESDAY: split("a1-biology", "a1-economics") },
+        "3": { MONDAY: split("a1-biology", "a1-economics"), TUESDAY: [c("pe")], WEDNESDAY: [c("pe")], THURSDAY: [c("pe")], FRIDAY: [c("pe")] },
+        "4": { MONDAY: [c("math")], TUESDAY: [c("a1-further")], WEDNESDAY: [c("math")], THURSDAY: split("a1-biology", "a1-economics"), FRIDAY: [c("english")] },
+        "5": { THURSDAY: split("a1-biology", "a1-economics") }, lunch: allDays("lunch"),
+        "6": { MONDAY: [c("a1-chemistry")], TUESDAY: [c("a1-physics")], WEDNESDAY: [c("english")], THURSDAY: [c("a1-chemistry")], FRIDAY: [c("math")] },
+        "7": { FRIDAY: [c("math")] }, "8": { MONDAY: [c("a1-physics")], TUESDAY: [c("english")], WEDNESDAY: [c("a1-further")], THURSDAY: [c("eca-activities")] },
+        "9": { THURSDAY: [c("eca-activities")] }, "10": allDays("eca"), "11": allDays("dinner"), "12": allDays("study1"), "13": allDays("study2")
+      }),
+      makeGroup("g2", "G2", {
+        reg: allDays("registration"), "1": { MONDAY: [c("assembly")], TUESDAY: [c("g2-physics")], WEDNESDAY: [c("english")], THURSDAY: [c("g2-economics")], FRIDAY: [c("g2-biology")] },
+        "2": { MONDAY: [c("english")] }, "3": { TUESDAY: [c("pe")], WEDNESDAY: [c("pe")], THURSDAY: [c("pe")], FRIDAY: [c("pe")] },
+        "4": { MONDAY: [c("math")], TUESDAY: [c("g2-biology")], WEDNESDAY: [c("math")], THURSDAY: [c("english")], FRIDAY: [c("g2-chemistry")] },
+        lunch: allDays("lunch"), "6": { MONDAY: [c("g2-physics")], TUESDAY: [c("g2-economics")], WEDNESDAY: [c("g2-chemistry")], THURSDAY: [c("g2-physics")], FRIDAY: [c("math")] },
+        "7": { FRIDAY: [c("math")] }, "8": { MONDAY: [c("g2-economics")], TUESDAY: [c("g2-chemistry")], WEDNESDAY: [c("g2-biology")], THURSDAY: [c("eca-activities")] },
+        "9": { THURSDAY: [c("eca-activities")] }, "10": allDays("eca"), "11": allDays("dinner"), "12": allDays("study1"), "13": allDays("study2")
+      }),
+      makeGroup("g1", "G1", {
+        reg: allDays("registration"), "1": { MONDAY: [c("assembly")], TUESDAY: [c("g1-biology")], WEDNESDAY: [c("english")], THURSDAY: [c("g1-chemistry")], FRIDAY: [c("g1-physics")] },
+        "2": { MONDAY: [c("english")], TUESDAY: [c("g1-biology")] }, "3": { TUESDAY: [c("pe")], WEDNESDAY: [c("pe")], THURSDAY: [c("pe")], FRIDAY: [c("pe")] },
+        "4": { MONDAY: [c("math")], TUESDAY: [c("g1-physics")], WEDNESDAY: [c("math")], THURSDAY: [c("english")], FRIDAY: [c("g1-economics")] },
+        lunch: allDays("lunch"), "6": { MONDAY: [c("g1-biology")], TUESDAY: [c("g1-chemistry")], WEDNESDAY: [c("g1-economics")], THURSDAY: [c("g1-biology")], FRIDAY: [c("math")] },
+        "7": { MONDAY: [c("g1-biology")], THURSDAY: [c("g1-biology")], FRIDAY: [c("math")] }, "8": { MONDAY: [c("g1-chemistry")], TUESDAY: [c("g1-economics")], WEDNESDAY: [c("g1-physics")], THURSDAY: [c("eca-activities")] },
+        "9": { THURSDAY: [c("eca-activities")] }, "10": allDays("eca"), "11": allDays("dinner"), "12": allDays("study1"), "13": allDays("study2")
+      })
+    ];
+    const students = [
+      { id: "s1", name: "Sample A2 Biology/Econ Student", group: "a2", courses: ["a2-biology", "a2-economics", "a2-physics", "english", "math"] },
+      { id: "s2", name: "Sample G1 Science Student", group: "g1", courses: ["g1-biology", "g1-chemistry", "g1-physics", "english", "math"] }
+    ];
+    const defaultCourseGroups = ["A2", "A1", "G2", "G1", "Common", "Other"];
+    const defaultCourseColors = [
+      "#d9e2f3", "#dbead1", "#fff0c7", "#f9dfcf", "#d4e7f4",
+      "#b4dce7", "#f2b1cf", "#e7d8f6", "#e2e2e2", "#cfe8df",
+      "#c8e6c9", "#ffe0b2", "#ffccbc", "#d1c4e9", "#bbdefb",
+      "#b2ebf2", "#f8bbd0", "#dcedc8", "#fff9c4", "#cfd8dc"
+    ];
+    let state = JSON.parse(localStorage.getItem("academicTimetableLocal") || "null") || { courses, groups, students, activeGroup: "a2", student: "s1", teacher: "Bill" };
+    state.periods = Array.isArray(state.periods) && state.periods.length ? state.periods : periods;
+    periods = state.periods;
+    const defaultCourseDetails = Object.fromEntries(courses.map(co => [co.id, co]));
+    state.courseGroups = Array.isArray(state.courseGroups) && state.courseGroups.length ? state.courseGroups : defaultCourseGroups.slice();
+    state.hiddenCourseGroups = Array.isArray(state.hiddenCourseGroups) ? state.hiddenCourseGroups : [];
+    state.courses = state.courses || courses;
+    if (!state.selfStudyCourseInitialized) {
+      const selfStudyDefault = courses.find(course => course.id === "self-study");
+      if (!state.courses.some(course => course.id === "self-study")) state.courses.push({ ...selfStudyDefault });
+      state.selfStudyCourseInitialized = true;
+    }
+    if (state.mtCourseInitialized) {
+      state.courses = state.courses.filter(course => course.id !== "mt");
+      delete state.mtCourseInitialized;
+    }
+    if (!state.emptyCourseInitialized) {
+      const emptyDefault = courses.find(course => course.id === "empty");
+      if (!state.courses.some(course => course.id === "empty")) state.courses.push({ ...emptyDefault });
+      state.emptyCourseInitialized = true;
+    }
+    state.courses.forEach(co => {
+      const defaults = defaultCourseDetails[co.id];
+      if (defaults) {
+        if (!co.name) co.name = defaults.name;
+        if (!co.teacher) co.teacher = defaults.teacher;
+        if (!co.room) co.room = defaults.room;
+        if (!co.color) co.color = defaults.color;
+      }
+      if (!co.group) co.group = inferCourseGroup(co);
+      if (!state.courseGroups.includes(co.group)) state.courseGroups.push(co.group);
+    });
+    const existingCustomColors = state.courses.map(co => normalizeHexColor(co.color)).filter(color => !defaultCourseColors.includes(color));
+    state.customCourseColors = [...new Set((Array.isArray(state.customCourseColors) ? state.customCourseColors : existingCustomColors).map(normalizeHexColor))];
+    state.hiddenCourseColors = [...new Set((Array.isArray(state.hiddenCourseColors) ? state.hiddenCourseColors : []).map(normalizeHexColor))];
+    state.groups = state.groups || groups;
+    state.groups.forEach(group => normalizeGroup(group));
+    state.students = state.students || students;
+    ensureUniqueStudentIds();
+    if (state.optionalPeCourseVersion !== 1) {
+      state.students.forEach(student => { student.courses = [...new Set([...(student.courses || []), "pe"])]; });
+      state.optionalPeCourseVersion = 1;
+    }
+    const selectedStudent = state.students.find(student => student.id === state.student) || state.students[0];
+    state.studentYearGroupFilter = state.groups.some(group => group.id === state.studentYearGroupFilter) ? state.studentYearGroupFilter : (selectedStudent ? selectedStudent.group : state.groups[0].id);
+    state.courseSort = state.courseSort || "group";
+    state.courseFilter = state.courseFilter || "";
+    state.courseGroupFilter = state.courseGroupFilter || "all";
+    state.studentCourseFilter = state.studentCourseFilter || "";
+    state.studentCourseGroupFilter = state.studentCourseGroupFilter || "all";
+    state.studentPlans = state.studentPlans || {};
+    Object.values(state.studentPlans).forEach(plan => periods.forEach(period => {
+      plan[period.id] = plan[period.id] || {};
+      days.forEach(day => plan[period.id][day] = plan[period.id][day] || []);
+    }));
+    if (state.studentPlanDefaultsVersion !== 1) {
+      const fridayFinalIds = new Set(periods.slice(-2).map(period => period.id));
+      Object.values(state.studentPlans).forEach(plan => fridayFinalIds.forEach(periodId => {
+        if (plan[periodId] && plan[periodId].FRIDAY) plan[periodId].FRIDAY = plan[periodId].FRIDAY.filter(item => !["study1", "study2"].includes(item.id));
+      }));
+      state.studentPlanDefaultsVersion = 1;
+    }
+    function save() { localStorage.setItem("academicTimetableLocal", JSON.stringify(state)); }
+    function versionFileName() {
+      const now = new Date();
+      const pad = value => String(value).padStart(2, "0");
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      return `academic_timetable_version_${stamp}.json`;
+    }
+    let activeVersionUrl = "";
+    async function saveVersionFile() {
+      save();
+      const fileName = versionFileName();
+      const payload = { format: "academic-timetable-version", version: 1, savedAt: new Date().toISOString(), state };
+      const file = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      if (typeof window !== "undefined" && typeof window.showSaveFilePicker === "function") {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [{ description: "Timetable version", accept: { "application/json": [".json"] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(file);
+          await writable.close();
+          return { fileName, saved: true };
+        } catch (error) {
+          if (error && error.name === "AbortError") return { fileName, cancelled: true };
+        }
+      }
+      if (activeVersionUrl) URL.revokeObjectURL(activeVersionUrl);
+      activeVersionUrl = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = activeVersionUrl;
+      link.download = fileName;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => link.remove(), 1000);
+      return { fileName, url: activeVersionUrl };
+    }
+    function versionStateFromJson(parsed) {
+      const loaded = parsed && parsed.format === "academic-timetable-version" ? parsed.state : parsed;
+      if (!loaded || typeof loaded !== "object" || !Array.isArray(loaded.groups) || !loaded.groups.length || !Array.isArray(loaded.courses) || !Array.isArray(loaded.students)) {
+        throw new Error("This is not a valid timetable version file.");
+      }
+      return loaded;
+    }
+    function course(id) { return state.courses.find(x => x.id === id) || special[id]; }
+    function normalizeHexColor(value) {
+      const color = String(value || "").trim().toLowerCase();
+      return /^#[0-9a-f]{6}$/.test(color) ? color : "#f8fafc";
+    }
+    function coursePaletteColors() {
+      const hidden = new Set(state.hiddenCourseColors || []);
+      return [...new Set([...defaultCourseColors, ...(state.customCourseColors || [])].map(normalizeHexColor))].filter(color => !hidden.has(color));
+    }
+    function removeCoursePaletteColor(value) {
+      const color = normalizeHexColor(value);
+      if (defaultCourseColors.includes(color)) {
+        if (state.hiddenCourseColors.includes(color)) return false;
+        state.hiddenCourseColors.push(color);
+        return true;
+      }
+      const before = state.customCourseColors.length;
+      state.customCourseColors = state.customCourseColors.filter(item => normalizeHexColor(item) !== color);
+      return state.customCourseColors.length !== before;
+    }
+    function inferCourseGroup(co) {
+      const text = `${co.id} ${co.name}`.toUpperCase();
+      if (/(^|[^A-Z0-9])A2([^A-Z0-9]|$)/.test(text)) return "A2";
+      if (/(^|[^A-Z0-9])A1([^A-Z0-9]|$)/.test(text)) return "A1";
+      if (/(^|[^A-Z0-9])G2([^A-Z0-9]|$)/.test(text)) return "G2";
+      if (/(^|[^A-Z0-9])G1([^A-Z0-9]|$)/.test(text)) return "G1";
+      return co.common ? "Common" : "Other";
+    }
+    function normalizedCourseGroups() {
+      const hidden = new Set(state.hiddenCourseGroups || []);
+      return [...new Set([...(state.courseGroups || []), ...state.groups.map(group => group.name), ...state.courses.map(co => co.group || inferCourseGroup(co)), "Other"].filter(Boolean))].filter(group => group === "Other" || !hidden.has(group));
+    }
+    function courseGroupRank(co) {
+      const rank = normalizedCourseGroups().indexOf(courseGroupLabel(co));
+      return rank === -1 ? normalizedCourseGroups().length : rank;
+    }
+    function courseGroupLabel(co) {
+      return co.group || inferCourseGroup(co);
+    }
+    function courseCompare(a, b) {
+      const nameCompare = a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      if (state.courseSort === "alpha") return nameCompare || a.id.localeCompare(b.id);
+      return courseGroupRank(a) - courseGroupRank(b) || nameCompare || a.id.localeCompare(b.id);
+    }
+    function sortedCourses() {
+      return state.courses.slice().sort(courseCompare);
+    }
+    function filteredCourses() {
+      const terms = state.courseFilter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const sorted = sortedCourses().filter(co => state.courseGroupFilter === "all" || courseGroupLabel(co) === state.courseGroupFilter);
+      if (!terms.length) return sorted;
+      return sorted.filter(co => {
+        const haystack = [co.name, co.teacher, co.room, co.id, courseGroupLabel(co)].join(" ").toLowerCase();
+        return terms.every(term => haystack.includes(term));
+      });
+    }
+    function isAutomaticStudentCourse(co) {
+      return !!co && (!!special[co.id] || ["registration", "assembly", "eca", "eca-activities", "self-study", "empty"].includes(co.id));
+    }
+    function selectableStudentCourses() {
+      return sortedCourses().filter(co => !isAutomaticStudentCourse(co));
+    }
+    function studentsForYearGroup(groupId) {
+      return state.students.filter(student => student.group === groupId).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    }
+    function orderedStudentGroupsForPrint() {
+      const preferred = ["a2", "a1", "g1", "g2"];
+      const rank = new Map(preferred.map((name, index) => [name, index]));
+      return state.groups.map((group, index) => ({ group, index })).sort((a, b) => {
+        const aName = String(a.group.name || "").trim().toLowerCase();
+        const bName = String(b.group.name || "").trim().toLowerCase();
+        const aRank = rank.has(aName) ? rank.get(aName) : preferred.length + a.index;
+        const bRank = rank.has(bName) ? rank.get(bName) : preferred.length + b.index;
+        return aRank - bRank;
+      }).map(item => item.group);
+    }
+    function studentsInPrintOrder() {
+      const groups = orderedStudentGroupsForPrint();
+      const groupRank = new Map(groups.map((group, index) => [group.id, index]));
+      return state.students.slice().sort((a, b) => {
+        const byGroup = (groupRank.get(a.group) ?? groups.length) - (groupRank.get(b.group) ?? groups.length);
+        return byGroup || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || String(a.id).localeCompare(String(b.id));
+      });
+    }
+    function studentPrintOptionsHtml(selectedId) {
+      const students = studentsInPrintOrder();
+      const groups = orderedStudentGroupsForPrint();
+      const knownGroups = new Set(groups.map(group => group.id));
+      const option = student => `<option value="${student.id}" ${student.id === selectedId ? "selected" : ""}>${escapeHtml(student.name)}</option>`;
+      const grouped = groups.map(group => {
+        const members = students.filter(student => student.group === group.id);
+        return members.length ? `<optgroup label="${escapeHtml(group.name)}">${members.map(option).join("")}</optgroup>` : "";
+      }).join("");
+      const other = students.filter(student => !knownGroups.has(student.group));
+      return grouped + (other.length ? `<optgroup label="Other">${other.map(option).join("")}</optgroup>` : "");
+    }
+    function uniqueStudentId() {
+      const base = `student-${Date.now()}`;
+      let id = base;
+      let suffix = 2;
+      while (state.students.some(student => student.id === id)) id = `${base}-${suffix++}`;
+      return id;
+    }
+    function ensureUniqueStudentIds() {
+      const used = new Set();
+      state.students.forEach((student, index) => {
+        let id = String(student.id || "").trim();
+        if (!id || used.has(id)) {
+          const base = `student-recovered-${Date.now()}-${index + 1}`;
+          id = base;
+          let suffix = 2;
+          while (used.has(id) || state.students.some(other => other !== student && other.id === id)) id = `${base}-${suffix++}`;
+        }
+        student.id = id;
+        used.add(id);
+      });
+    }
+    function selectStudent(studentId) {
+      const student = state.students.find(item => item.id === studentId);
+      if (!student) return false;
+      state.student = student.id;
+      state.studentYearGroupFilter = student.group;
+      return true;
+    }
+    function removeStudent(studentId) {
+      const removed = state.students.find(student => student.id === studentId);
+      if (!removed) return false;
+      state.students = state.students.filter(student => student.id !== studentId);
+      delete state.studentPlans[studentId];
+      const nextStudent = studentsForYearGroup(removed.group)[0] || state.students[0] || null;
+      state.student = nextStudent ? nextStudent.id : "";
+      return true;
+    }
+    function filteredStudentCourses() {
+      const terms = state.studentCourseFilter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const sorted = selectableStudentCourses().filter(co => state.studentCourseGroupFilter === "all" || courseGroupLabel(co) === state.studentCourseGroupFilter);
+      if (!terms.length) return sorted;
+      return sorted.filter(co => {
+        const haystack = [co.name, co.teacher, co.room, co.id, courseGroupLabel(co)].join(" ").toLowerCase();
+        return terms.every(term => haystack.includes(term));
+      });
+    }
+    function allCourseOptions() { return sortedCourses().concat(Object.values(special)); }
+    function courseGroupOptionsHtml(selectedGroup) {
+      return normalizedCourseGroups().map(group => `<option value="${escapeHtml(group)}" ${selectedGroup===group ? "selected" : ""}>${escapeHtml(group)}</option>`).join("");
+    }
+    function courseOptionsHtml(selectedId) {
+      return `<option value="">Free</option>${allCourseOptions().map(o => `<option value="${o.id}" ${selectedId===o.id ? "selected" : ""}>${escapeHtml(o.name)}</option>`).join("")}`;
+    }
+    function courseMeta(co) {
+      if (!co) return "";
+      return [co.teacher, co.room].filter(Boolean).join(" - ") || "No teacher / room";
+    }
+    function courseExportText(co, prefix = "") {
+      if (!co) return "";
+      const meta = courseMeta(co);
+      return `${prefix}${co.name}${meta ? "\n" + meta : ""}`;
+    }
+    function removeCourseEverywhere(courseId) {
+      state.courses = state.courses.filter(co => co.id !== courseId);
+      if (state.courseRoster === courseId) state.courseRoster = "";
+      state.groups.forEach(group => {
+        periods.forEach(p => days.forEach(day => {
+          group.timetable[p.id][day] = (group.timetable[p.id][day] || []).filter(item => item.id !== courseId);
+        }));
+      });
+      state.students.forEach(stu => {
+        stu.courses = (stu.courses || []).filter(id => id !== courseId);
+      });
+      Object.values(state.studentPlans || {}).forEach(plan => {
+        periods.forEach(p => days.forEach(day => {
+          if (plan[p.id] && plan[p.id][day]) plan[p.id][day] = plan[p.id][day].filter(item => item.id !== courseId);
+        }));
+      });
+    }
+    function removeCourseGroup(groupName) {
+      state.courses.forEach(co => {
+        if (courseGroupLabel(co) === groupName) co.group = "Other";
+      });
+      state.courseGroups = state.courseGroups.filter(name => name !== groupName);
+      state.hiddenCourseGroups = [...new Set([...(state.hiddenCourseGroups || []), groupName])];
+      if (state.courseGroupFilter === groupName) state.courseGroupFilter = "all";
+      if (state.studentCourseGroupFilter === groupName) state.studentCourseGroupFilter = "all";
+    }
+    function restoreCourseGroup(groupName) {
+      state.hiddenCourseGroups = (state.hiddenCourseGroups || []).filter(name => name !== groupName);
+    }
+    function normalizeGroup(group) {
+      group.timetable = group.timetable || emptyTable();
+      periods.forEach(p => {
+        group.timetable[p.id] = group.timetable[p.id] || {};
+        days.forEach(day => group.timetable[p.id][day] = group.timetable[p.id][day] || []);
+      });
+      return group;
+    }
+    function slugifyGroup(name) {
+      const base = String(name || "group").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "group";
+      let id = base;
+      let suffix = 2;
+      while (state.groups.some(group => group.id === id)) id = `${base}-${suffix++}`;
+      return id;
+    }
+    function copyTable(table) {
+      return JSON.parse(JSON.stringify(table || emptyTable()));
+    }
+    function addYearGroup(name, sourceGroup) {
+      const cleanName = String(name || "").trim() || "New Group";
+      restoreCourseGroup(cleanName);
+      const group = normalizeGroup({
+        id: slugifyGroup(cleanName),
+        name: cleanName,
+        timetable: sourceGroup ? copyTable(sourceGroup.timetable) : commonTable()
+      });
+      state.groups.push(group);
+      if (!state.courseGroups.includes(group.name)) state.courseGroups.push(group.name);
+      state.activeGroup = group.id;
+      return group;
+    }
+    function deleteYearGroup(groupId) {
+      if (state.groups.length <= 1) return;
+      state.groups = state.groups.filter(group => group.id !== groupId);
+      const fallback = state.groups[0];
+      state.students.forEach(stu => { if (stu.group === groupId) stu.group = fallback.id; });
+      if (state.activeGroup === groupId) state.activeGroup = fallback.id;
+      state.studentPlans = {};
+    }
+    function nextPeriodLabel() {
+      const numeric = periods.map(period => Number.parseInt(period.label, 10)).filter(Number.isFinite);
+      return String((numeric.length ? Math.max(...numeric) : 0) + 1);
+    }
+    function uniquePeriodId(label) {
+      const base = String(label || "period").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "period";
+      let id = base;
+      let suffix = 2;
+      while (periods.some(period => period.id === id)) id = `${base}-${suffix++}`;
+      return id;
+    }
+    function addPeriod(label, time = "") {
+      const period = { id: uniquePeriodId(label), label: String(label || "").trim(), time: String(time || "").trim() };
+      periods.push(period);
+      state.periods = periods;
+      state.groups.forEach(group => {
+        group.timetable[period.id] = Object.fromEntries(days.map(day => [day, []]));
+      });
+      Object.values(state.studentPlans).forEach(plan => {
+        plan[period.id] = Object.fromEntries(days.map(day => [day, []]));
+      });
+      return period;
+    }
+    function deletePeriod(periodId) {
+      if (periods.length <= 1) return false;
+      periods = periods.filter(period => period.id !== periodId);
+      state.periods = periods;
+      state.groups.forEach(group => delete group.timetable[periodId]);
+      Object.values(state.studentPlans).forEach(plan => delete plan[periodId]);
+      return true;
+    }
+    const maxLayers = 5;
+    function laneIndex(lane) {
+      if (lane === "top") return 0;
+      if (lane === "bottom") return 1;
+      const parsed = Number.parseInt(lane, 10);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+    function sortedCells(cells) {
+      return cells.slice().sort((a, b) => laneIndex(a.lane) - laneIndex(b.lane));
+    }
+    function lessonAt(items, index) {
+      return items.find(x => x.lane === String(index) || (index === 0 && x.lane === "top") || (index === 1 && x.lane === "bottom"));
+    }
+    function layerCount(items) {
+      if (items.some(x => x.lane === "full")) return 1;
+      const highest = items.reduce((max, item) => Math.max(max, laneIndex(item.lane)), -1);
+      return Math.min(maxLayers, Math.max(2, highest + 1));
+    }
+    function realCells(cells) {
+      return cells.filter(x => x.id);
+    }
+    function canMergeCell(cells) {
+      const real = realCells(cells);
+      return real.length > 0 && new Set(real.map(x => x.id)).size === 1;
+    }
+    function show(view) {
+      document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+      document.getElementById(view + "View").classList.remove("hidden");
+      document.querySelectorAll(".nav").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      render();
+    }
+    document.querySelectorAll(".nav").forEach(b => b.onclick = () => show(b.dataset.view));
+    const versionStatus = document.getElementById("versionStatus");
+    const loadVersionFile = document.getElementById("loadVersionFile");
+    document.getElementById("saveVersion").onclick = async () => {
+      const button = document.getElementById("saveVersion");
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = "Saving...";
+      versionStatus.textContent = "";
+      try {
+        const result = await saveVersionFile();
+        if (result.cancelled) {
+          versionStatus.textContent = "Save cancelled.";
+        } else if (result.saved) {
+          versionStatus.textContent = `Saved ${result.fileName}`;
+        } else {
+          versionStatus.textContent = "If the download did not open, ";
+          const link = document.createElement("a");
+          link.href = result.url;
+          link.download = result.fileName;
+          link.textContent = "click here to save the version";
+          versionStatus.appendChild(link);
+        }
+      } catch (error) {
+        versionStatus.textContent = "Version save failed.";
+        alert(`Could not save this timetable version. ${error.message || error}`);
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    };
+    document.getElementById("loadVersion").onclick = () => {
+      loadVersionFile.value = "";
+      loadVersionFile.click();
+    };
+    loadVersionFile.onchange = async event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const loadedState = versionStateFromJson(parsed);
+        const savedWhen = parsed && parsed.savedAt ? ` saved ${new Date(parsed.savedAt).toLocaleString()}` : "";
+        if (!confirm(`Load ${file.name}${savedWhen}? This will replace everything currently in the timetable.`)) return;
+        localStorage.setItem("academicTimetableLocal", JSON.stringify(loadedState));
+        versionStatus.textContent = "Version loaded. Refreshing...";
+        location.reload();
+      } catch (error) {
+        versionStatus.textContent = "Version load failed.";
+        alert(`Could not load this timetable version. ${error.message || error}`);
+      }
+    };
+    function render() { renderTimetable(); renderCourses(); renderStudents(); renderStudentPrint(); renderTeacherPrint(); renderTeacherWorkload(); renderTeacherAvailability(); renderArrangementConflicts(); renderSelfStudyList(); save(); }
+    function renderTimetable() {
+      let group = state.groups.find(g => g.id === state.activeGroup) || state.groups[0];
+      state.activeGroup = group.id;
+      const root = document.getElementById("timetableView");
+      root.innerHTML = `<div class="toolbar"><div><h2>Timetable editor</h2><p>Local version. Data stays in this browser on this computer.</p></div><div class="toolbar-actions"><button id="exportCurrentGroup" type="button">Export current Excel</button><button id="exportAllGroups" type="button">Export all Excel</button><button id="importTimetable" type="button">Import Excel</button><button id="printCurrentGroup" type="button">Print current</button><button class="primary" id="printAllGroups" type="button">Print all</button><input id="importTimetableFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><span class="export-status" id="exportStatus" role="status"></span></div></div><div class="group-tools"><input id="yearGroupName" value="${escapeHtml(group.name)}" aria-label="Year group name"><button id="renameYearGroup" type="button">Rename</button><button id="addYearGroup" type="button">Add year group</button><button id="duplicateYearGroup" type="button">Duplicate current</button><button class="danger" id="deleteYearGroup" type="button" ${state.groups.length <= 1 ? "disabled" : ""}>Delete current</button><button id="addPeriod" type="button">Add period</button></div><div class="tabs">${state.groups.map(g => `<button class="${g.id===group.id?'active':''}" data-group="${g.id}">${escapeHtml(g.name)}</button>`).join("")}</div><div class="table-wrap"><table class="timetable"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(d=>`<th>${d}</th>`).join("")}</tr></thead><tbody>${periods.map(p => `<tr><td class="period"><div class="period-menu-wrap"><button class="period-label-button" data-period-menu="${p.id}" type="button" aria-expanded="false" title="Period options">${escapeHtml(p.label || "-")}</button><div class="period-popover hidden" data-period-popover="${p.id}"><button data-rename-period="${p.id}" type="button">Change name</button><button class="danger" data-delete-period="${p.id}" type="button">Delete period</button></div></div></td><td class="time"><input value="${escapeHtml(p.time)}" data-time="${p.id}" aria-label="Time for ${escapeHtml(p.label || "period")}"></td>${days.map(d => cellHtml(group,p,d)).join("")}</tr>`).join("")}</tbody></table></div>`;
+      root.querySelectorAll("[data-group]").forEach(b => b.onclick = () => { state.activeGroup = b.dataset.group; render(); });
+      root.querySelector("#renameYearGroup").onclick = () => {
+        const nextName = root.querySelector("#yearGroupName").value.trim();
+        if (!nextName) return;
+        const oldName = group.name;
+        group.name = nextName;
+        restoreCourseGroup(nextName);
+        if (!state.courseGroups.includes(nextName)) state.courseGroups.push(nextName);
+        if (!state.courses.some(co => co.group === oldName) && !state.groups.some(g => g.name === oldName)) {
+          state.courseGroups = state.courseGroups.filter(name => name !== oldName);
+        }
+        render();
+      };
+      root.querySelector("#addYearGroup").onclick = () => {
+        const name = prompt("New year group name", "New Group");
+        if (!name) return;
+        addYearGroup(name);
+        render();
+      };
+      root.querySelector("#duplicateYearGroup").onclick = () => {
+        const name = prompt("Duplicate as", `${group.name} Copy`);
+        if (!name) return;
+        addYearGroup(name, group);
+        render();
+      };
+      root.querySelector("#deleteYearGroup").onclick = () => {
+        if (state.groups.length <= 1) return;
+        if (!confirm(`Delete ${group.name}? Students in this group will move to ${state.groups.find(g => g.id !== group.id).name}.`)) return;
+        deleteYearGroup(group.id);
+        render();
+      };
+      root.querySelector("#addPeriod").onclick = () => {
+        const label = prompt("Period label", nextPeriodLabel());
+        if (label === null) return;
+        const time = prompt("Period time", "");
+        if (time === null) return;
+        addPeriod(label, time);
+        render();
+      };
+      const closePeriodMenus = exceptId => {
+        root.querySelectorAll("[data-period-popover]").forEach(menu => menu.classList.toggle("hidden", menu.dataset.periodPopover !== exceptId));
+        root.querySelectorAll("[data-period-menu]").forEach(button => button.setAttribute("aria-expanded", String(button.dataset.periodMenu === exceptId)));
+      };
+      root.querySelectorAll("[data-period-menu]").forEach(button => button.onclick = event => {
+        event.stopPropagation();
+        const menu = root.querySelector(`[data-period-popover="${button.dataset.periodMenu}"]`);
+        closePeriodMenus(menu.classList.contains("hidden") ? button.dataset.periodMenu : null);
+      });
+      root.querySelectorAll("[data-rename-period]").forEach(button => button.onclick = event => {
+        event.stopPropagation();
+        const period = periods.find(item => item.id === button.dataset.renamePeriod);
+        if (!period) return;
+        const label = prompt("Period name", period.label);
+        if (label === null) return;
+        period.label = label.trim();
+        render();
+      });
+      root.querySelectorAll("[data-time]").forEach(input => input.oninput = () => {
+        const period = periods.find(item => item.id === input.dataset.time);
+        if (period) period.time = input.value;
+        save();
+      });
+      root.querySelectorAll("[data-delete-period]").forEach(button => button.onclick = event => {
+        event.stopPropagation();
+        const period = periods.find(item => item.id === button.dataset.deletePeriod);
+        if (!period || periods.length <= 1) return;
+        if (!confirm(`Delete period ${period.label || period.time || "this row"} from every timetable?`)) return;
+        deletePeriod(period.id);
+        render();
+      });
+      root.onclick = event => { if (!event.target.closest(".period-menu-wrap")) closePeriodMenus(null); };
+      root.querySelector("#exportCurrentGroup").onclick = () => {
+        const current = state.groups.find(item => item.id === state.activeGroup) || state.groups[0];
+        exportWithStatus(root.querySelector("#exportCurrentGroup"), root.querySelector("#exportStatus"), () => {
+          save();
+          return downloadWorkbook(exportFileName(`${current.name.replace(/\s+/g, "_")}_timetable`), [{ name: current.name, rows: rowsForGroup(current, Boolean) }]);
+        });
+      };
+      root.querySelector("#exportAllGroups").onclick = () => {
+        exportWithStatus(root.querySelector("#exportAllGroups"), root.querySelector("#exportStatus"), () => {
+          save();
+          return downloadWorkbook(exportFileName("all_year_group_timetables"), state.groups.map(item => ({ name: item.name, rows: rowsForGroup(item, Boolean) })));
+        });
+      };
+      root.querySelector("#importTimetable").onclick = () => root.querySelector("#importTimetableFile").click();
+      root.querySelector("#importTimetableFile").onchange = async event => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        if (!confirm("Import this workbook? Year groups with matching names will be replaced by the imported timetables.")) {
+          event.target.value = "";
+          return;
+        }
+        try {
+          const imported = await importTimetableWorkbook(file);
+          render();
+          alert(`Imported ${imported.length} year group${imported.length === 1 ? "" : "s"}: ${imported.join(", ")}`);
+        } catch (error) {
+          alert(`Could not import this Excel file. ${error.message || error}`);
+        }
+      };
+      root.querySelector("#printCurrentGroup").onclick = () => printYearGroups([group]);
+      root.querySelector("#printAllGroups").onclick = () => printYearGroups(state.groups);
+      root.querySelectorAll("select[data-edit]").forEach(s => s.onchange = () => {
+        const [pid, day, lane] = s.dataset.edit.split("|");
+        if (lane === "full") {
+          group.timetable[pid][day] = s.value ? [{ id: s.value, lane: "full" }] : [];
+          refreshStudentPlanSlotForGroup(group.id, pid, day);
+          render();
+          return;
+        }
+        const layer = Number.parseInt(lane, 10);
+        const cells = group.timetable[pid][day].filter(x => x.lane !== "full" && laneIndex(x.lane) !== layer);
+        if (s.value) cells.push({ id: s.value, lane: String(layer) });
+        group.timetable[pid][day] = sortedCells(cells);
+        refreshStudentPlanSlotForGroup(group.id, pid, day);
+        render();
+      });
+      root.querySelectorAll("[data-cell-mode]").forEach(b => b.onclick = () => {
+        const [pid, day, mode] = b.dataset.cellMode.split("|");
+        const cells = group.timetable[pid][day] || [];
+        if (mode === "split") {
+          const full = cells.find(x => x.lane === "full") || cells[0];
+          group.timetable[pid][day] = full ? [{ id: full.id, lane: "0" }] : [];
+        } else if (mode === "add") {
+          const normalized = cells.some(x => x.lane === "full")
+            ? [{ id: cells.find(x => x.lane === "full").id, lane: "0" }]
+            : cells.filter(x => x.lane !== "full").map(x => ({ id: x.id, lane: String(laneIndex(x.lane)) }));
+          const nextLayer = layerCount(normalized);
+          if (nextLayer < maxLayers) normalized.push({ id: "", lane: String(nextLayer) });
+          group.timetable[pid][day] = sortedCells(normalized);
+        } else if (mode === "remove") {
+          const count = layerCount(cells);
+          group.timetable[pid][day] = sortedCells(cells.filter(x => x.lane !== "full" && laneIndex(x.lane) !== count - 1));
+        } else if (canMergeCell(cells)) {
+          const picked = realCells(cells)[0];
+          group.timetable[pid][day] = picked ? [{ id: picked.id, lane: "full" }] : [];
+        }
+        refreshStudentPlanSlotForGroup(group.id, pid, day);
+        render();
+      });
+    }
+    function cellHtml(group,p,d) {
+      const items = group.timetable[p.id][d] || [];
+      const full = items.find(x => x.lane === "full");
+      if (full) {
+        const co = course(full.id);
+        return `<td><div class="stack merged"><div class="cell-tools"><button class="cell-action" data-cell-mode="${p.id}|${d}|split" type="button">Split</button></div><label class="lesson" style="background:${co ? co.color : "#fff"}"><select data-edit="${p.id}|${d}|full">${courseOptionsHtml(full.id)}</select>${co && co.id !== "empty" ? `<span>${courseMeta(co)}</span>` : ""}</label></div></td>`;
+      }
+      const count = items.length ? layerCount(items) : 1;
+      const tools = `${canMergeCell(items) ? `<button class="cell-action" data-cell-mode="${p.id}|${d}|merge" type="button">Merge</button>` : ""}${count < maxLayers ? `<button class="cell-action" data-cell-mode="${p.id}|${d}|add" type="button">+ Layer</button>` : ""}${count > 2 ? `<button class="cell-action" data-cell-mode="${p.id}|${d}|remove" type="button">- Layer</button>` : ""}`;
+      return `<td><div class="stack" style="grid-template-rows:repeat(${count}, 1fr); min-height:${Math.max(48, count * 22)}px">${tools ? `<div class="cell-tools">${tools}</div>` : ""}${Array.from({ length: count }, (_, index) => {
+        const item = lessonAt(items, index);
+        const co = item ? course(item.id) : null;
+        return `<label class="lesson" style="background:${co ? co.color : "#fff"}"><select data-edit="${p.id}|${d}|${index}">${courseOptionsHtml(item && item.id)}</select>${co && co.id !== "empty" ? `<span>${courseMeta(co)}</span>` : ""}</label>`;
+      }).join("")}</div></td>`;
+    }
+    function printableGroupCellHtml(group, p, day) {
+      const lessons = sortedCells(group.timetable[p.id][day] || []).map(item => course(item.id)).filter(Boolean);
+      const count = Math.max(1, lessons.length);
+      return `<td><div class="stack" style="grid-template-rows:repeat(${count}, 1fr)">${lessons.length ? lessons.map(co => `<div class="readonly-lesson" style="background:${co.color || "#fff"}">${escapeHtml(co.name)}<span>${escapeHtml(courseMeta(co))}</span></div>`).join("") : `<div class="readonly-lesson">Free</div>`}</div></td>`;
+    }
+    function printableGroupHtml(group) {
+      return `<section class="print-sheet"><h2>${escapeHtml(group.name)} Timetable</h2><table class="timetable"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day => `<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(p => `<tr><td class="period">${p.label}</td><td class="time">${p.time}</td>${days.map(day => printableGroupCellHtml(group, p, day)).join("")}</tr>`).join("")}</tbody></table></section>`;
+    }
+    function printYearGroups(groupsToPrint) {
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = groupsToPrint.map(printableGroupHtml).join("");
+      const cleanup = () => { printArea.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+      window.addEventListener("afterprint", cleanup);
+      requestAnimationFrame(() => window.print());
+    }
+    function importedCourseId(name, groupName) {
+      const base = `${groupName}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "imported-course";
+      let id = base;
+      let suffix = 2;
+      while (state.courses.some(co => co.id === id) || special[id]) id = `${base}-${suffix++}`;
+      return id;
+    }
+    function importedCourse(name, groupName, meta, color) {
+      const normalized = String(name || "").trim().toLowerCase();
+      const candidates = allCourseOptions().filter(co => co.name.trim().toLowerCase() === normalized);
+      const matched = candidates.find(co => courseGroupLabel(co) === groupName) || candidates[0];
+      if (matched) return matched;
+      let teacher = "";
+      let room = "";
+      const cleanMeta = String(meta || "").trim();
+      if (cleanMeta && cleanMeta !== "No teacher / room") {
+        const separator = cleanMeta.indexOf(" - ");
+        if (separator >= 0) {
+          teacher = cleanMeta.slice(0, separator).trim();
+          room = cleanMeta.slice(separator + 3).trim();
+        } else {
+          teacher = cleanMeta;
+        }
+      }
+      const created = { id: importedCourseId(name, groupName), name: String(name).trim(), teacher, room, color: cleanHex(color) ? `#${cleanHex(color)}` : "#f8fafc", group: groupName };
+      state.courses.push(created);
+      if (!state.courseGroups.includes(groupName)) state.courseGroups.push(groupName);
+      return created;
+    }
+    function zipUInt16(view, offset) { return view.getUint16(offset, true); }
+    function zipUInt32(view, offset) { return view.getUint32(offset, true); }
+    async function unzipWorkbook(file) {
+      const data = new Uint8Array(await file.arrayBuffer());
+      const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      let eocd = -1;
+      for (let offset = data.length - 22; offset >= Math.max(0, data.length - 65557); offset--) {
+        if (zipUInt32(view, offset) === 0x06054b50) { eocd = offset; break; }
+      }
+      if (eocd < 0) throw new Error("The file is not a readable XLSX workbook.");
+      const totalEntries = zipUInt16(view, eocd + 10);
+      let offset = zipUInt32(view, eocd + 16);
+      const decoder = new TextDecoder();
+      const files = new Map();
+      for (let index = 0; index < totalEntries; index++) {
+        if (zipUInt32(view, offset) !== 0x02014b50) throw new Error("The XLSX directory is damaged.");
+        const method = zipUInt16(view, offset + 10);
+        const compressedSize = zipUInt32(view, offset + 20);
+        const nameLength = zipUInt16(view, offset + 28);
+        const extraLength = zipUInt16(view, offset + 30);
+        const commentLength = zipUInt16(view, offset + 32);
+        const localOffset = zipUInt32(view, offset + 42);
+        const name = decoder.decode(data.slice(offset + 46, offset + 46 + nameLength));
+        const localNameLength = zipUInt16(view, localOffset + 26);
+        const localExtraLength = zipUInt16(view, localOffset + 28);
+        const start = localOffset + 30 + localNameLength + localExtraLength;
+        const compressed = data.slice(start, start + compressedSize);
+        let content;
+        if (method === 0) {
+          content = compressed;
+        } else if (method === 8 && typeof DecompressionStream !== "undefined") {
+          const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+          content = new Uint8Array(await new Response(stream).arrayBuffer());
+        } else {
+          throw new Error("This XLSX compression format is not supported by this browser.");
+        }
+        files.set(name.replace(/^\//, ""), content);
+        offset += 46 + nameLength + extraLength + commentLength;
+      }
+      return files;
+    }
+    function workbookStyleColors(files, parser) {
+      const bytes = files.get("xl/styles.xml");
+      if (!bytes) return [];
+      const xml = parser.parseFromString(new TextDecoder().decode(bytes), "application/xml");
+      const fillsParent = xml.getElementsByTagName("fills")[0];
+      const xfsParent = xml.getElementsByTagName("cellXfs")[0];
+      const fills = fillsParent ? [...fillsParent.children].map(fill => {
+        const color = fill.getElementsByTagName("fgColor")[0];
+        const rgb = color && color.getAttribute("rgb");
+        return rgb && rgb.length >= 6 ? `#${rgb.slice(-6)}` : "";
+      }) : [];
+      return xfsParent ? [...xfsParent.children].map(xf => fills[Number(xf.getAttribute("fillId") || 0)] || "") : [];
+    }
+    function workbookSharedStrings(files, parser) {
+      const bytes = files.get("xl/sharedStrings.xml");
+      if (!bytes) return [];
+      const xml = parser.parseFromString(new TextDecoder().decode(bytes), "application/xml");
+      return [...xml.getElementsByTagName("si")].map(item => [...item.getElementsByTagName("t")].map(node => node.textContent || "").join(""));
+    }
+    function worksheetRows(bytes, parser, sharedStrings, styleColors) {
+      const xml = parser.parseFromString(new TextDecoder().decode(bytes), "application/xml");
+      return [...xml.getElementsByTagName("row")].map(row => {
+        const values = [];
+        [...row.getElementsByTagName("c")].forEach(cell => {
+          const reference = cell.getAttribute("r") || "A1";
+          const letters = (reference.match(/[A-Z]+/i) || ["A"])[0].toUpperCase();
+          let column = 0;
+          for (const letter of letters) column = column * 26 + letter.charCodeAt(0) - 64;
+          const type = cell.getAttribute("t");
+          const valueNode = cell.getElementsByTagName("v")[0];
+          const textNodes = cell.getElementsByTagName("t");
+          const raw = valueNode ? valueNode.textContent || "" : "";
+          const value = type === "s" ? (sharedStrings[Number(raw)] || "") : type === "inlineStr" ? [...textNodes].map(node => node.textContent || "").join("") : raw;
+          values[column - 1] = { value, fill: styleColors[Number(cell.getAttribute("s") || 0)] || "" };
+        });
+        return values;
+      });
+    }
+    async function readXlsxSheets(file) {
+      const files = await unzipWorkbook(file);
+      const parser = new DOMParser();
+      const workbookBytes = files.get("xl/workbook.xml");
+      const relsBytes = files.get("xl/_rels/workbook.xml.rels");
+      if (!workbookBytes || !relsBytes) throw new Error("The workbook is missing its sheet list.");
+      const workbookXml = parser.parseFromString(new TextDecoder().decode(workbookBytes), "application/xml");
+      const relsXml = parser.parseFromString(new TextDecoder().decode(relsBytes), "application/xml");
+      const relationships = new Map([...relsXml.getElementsByTagName("Relationship")].map(rel => [rel.getAttribute("Id"), rel.getAttribute("Target")]));
+      const sharedStrings = workbookSharedStrings(files, parser);
+      const styleColors = workbookStyleColors(files, parser);
+      return [...workbookXml.getElementsByTagName("sheet")].map(sheet => {
+        const relationId = sheet.getAttribute("r:id") || sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+        let target = relationships.get(relationId) || "";
+        target = target.replace(/^\//, "").replace(/^\.\.\//, "");
+        if (!target.startsWith("xl/")) target = `xl/${target}`;
+        const bytes = files.get(target);
+        return bytes ? { name: sheet.getAttribute("name") || "Imported", rows: worksheetRows(bytes, parser, sharedStrings, styleColors) } : null;
+      }).filter(Boolean);
+    }
+    function importedCellValue(cell) { return String(cellValue(cell) || "").trim(); }
+    function importTimetableSheets(sheets) {
+      const importedNames = [];
+      for (const sheet of sheets) {
+        const headerIndex = sheet.rows.findIndex(row => importedCellValue(row[0]).toUpperCase() === "PERIOD" && importedCellValue(row[1]).toUpperCase() === "TIME");
+        if (headerIndex < 0) continue;
+        const title = headerIndex > 0 ? importedCellValue((sheet.rows[0] || [])[0]) : "";
+        const groupName = (title.replace(/\s+Timetable$/i, "").trim() || sheet.name).trim();
+        let group = state.groups.find(item => item.name.toLowerCase() === groupName.toLowerCase());
+        if (!group) group = addYearGroup(groupName);
+        const importedTable = emptyTable();
+        const header = sheet.rows[headerIndex] || [];
+        const dayColumns = Object.fromEntries(days.map(day => [day, header.findIndex(cell => importedCellValue(cell).toUpperCase() === day)]));
+        let currentPeriod = null;
+        let lastPeriodIndex = -1;
+        for (const row of sheet.rows.slice(headerIndex + 1)) {
+          const label = importedCellValue(row[0]);
+          const time = importedCellValue(row[1]);
+          if (label || time) {
+            let index = periods.findIndex(p => label && p.label.toLowerCase() === label.toLowerCase());
+            if (index < 0) index = periods.findIndex(p => time && p.time === time);
+            if (index < 0 && lastPeriodIndex + 1 < periods.length) index = lastPeriodIndex + 1;
+            if (index < 0) {
+              const created = addPeriod(label || nextPeriodLabel(), time);
+              importedTable[created.id] = Object.fromEntries(days.map(day => [day, []]));
+              index = periods.indexOf(created);
+            }
+            currentPeriod = periods[index];
+            lastPeriodIndex = index;
+            if (time) currentPeriod.time = time;
+          }
+          if (!currentPeriod) continue;
+          days.forEach(day => {
+            const column = dayColumns[day];
+            if (column < 0) return;
+            const cell = row[column];
+            const lines = importedCellValue(cell).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            const name = lines[0] || "";
+            if (!name || name.toLowerCase() === "free") return;
+            const co = importedCourse(name, groupName, lines.slice(1).join(" - "), cellFill(cell));
+            const ids = importedTable[currentPeriod.id][day].map(item => item.id);
+            if (!ids.includes(co.id)) importedTable[currentPeriod.id][day].push({ id: co.id, lane: "0" });
+          });
+        }
+        periods.forEach(p => days.forEach(day => {
+          const items = importedTable[p.id][day];
+          importedTable[p.id][day] = items.length === 1 ? [{ id: items[0].id, lane: "full" }] : items.slice(0, maxLayers).map((item, index) => ({ id: item.id, lane: String(index) }));
+        }));
+        group.timetable = importedTable;
+        if (!state.courseGroups.includes(group.name)) state.courseGroups.push(group.name);
+        state.activeGroup = group.id;
+        importedNames.push(group.name);
+      }
+      if (!importedNames.length) throw new Error("No timetable worksheets with Period and Time columns were found.");
+      state.studentPlans = {};
+      return importedNames;
+    }
+    async function importTimetableWorkbook(file) {
+      return importTimetableSheets(await readXlsxSheets(file));
+    }
+    function studentYearGroupName(student) {
+      const group = state.groups.find(item => item.id === student.group);
+      return group ? group.name : "Other";
+    }
+    function studentsForCourse(courseId) {
+      const groupRank = new Map(state.groups.map((group, index) => [group.id, index]));
+      return state.students.filter(student => (student.courses || []).includes(courseId)).sort((a, b) => {
+        const rank = (groupRank.get(a.group) ?? state.groups.length) - (groupRank.get(b.group) ?? state.groups.length);
+        return rank || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      });
+    }
+    function coursesWithStudents() {
+      return state.courses.filter(co => studentsForCourse(co.id).length).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    }
+    function courseRosterMeta(co, count) {
+      return [co.teacher || "No teacher", co.room || "No room", `${count} student${count === 1 ? "" : "s"}`].join(" | ");
+    }
+    function courseRosterTableHtml(co) {
+      const enrolled = studentsForCourse(co.id);
+      return `<table class="roster-table"><thead><tr><th class="roster-number">No.</th><th>Student</th><th class="roster-group">Year group</th></tr></thead><tbody>${enrolled.length ? enrolled.map((student, index) => `<tr><td class="roster-number">${index + 1}</td><td>${escapeHtml(student.name)}</td><td>${escapeHtml(studentYearGroupName(student))}</td></tr>`).join("") : `<tr><td colspan="3" class="workload-empty">No students selected this course.</td></tr>`}</tbody></table>`;
+    }
+    function courseRosterSectionHtml(co) {
+      const enrolled = studentsForCourse(co.id);
+      return `<section class="course-roster"><div class="course-roster-header"><div><h3>${escapeHtml(co.name)} Student List</h3><div class="course-roster-meta">${escapeHtml(courseRosterMeta(co, enrolled.length))}</div></div><div class="toolbar-actions"><button id="printCourseRoster" type="button">Print this list</button><button id="downloadCourseRoster" type="button">Export this list Excel</button><button id="closeCourseRoster" type="button" aria-label="Close student list">Close</button><span class="export-status" id="courseRosterExportStatus" role="status"></span></div></div><div class="table-wrap">${courseRosterTableHtml(co)}</div></section>`;
+    }
+    function printableCourseRosterHtml(co) {
+      const enrolled = studentsForCourse(co.id);
+      return `<section class="print-sheet"><h2>${escapeHtml(co.name)} Student List</h2><p class="roster-meta">${escapeHtml(courseRosterMeta(co, enrolled.length))}</p>${courseRosterTableHtml(co)}</section>`;
+    }
+    function printCourseRosters(coursesToPrint) {
+      if (!coursesToPrint.length) {
+        alert("There are no enrolled class lists to print.");
+        return;
+      }
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = coursesToPrint.map(printableCourseRosterHtml).join("");
+      const cleanup = () => { printArea.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+      window.addEventListener("afterprint", cleanup);
+      requestAnimationFrame(() => window.print());
+    }
+    function rowsForCourseRoster(co) {
+      const enrolled = studentsForCourse(co.id);
+      return [
+        [{ value: co.name + " Student List", fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Student", "Year group", "Teacher", "Room", "", "", ""],
+        ...enrolled.map(student => [
+          student.name,
+          studentYearGroupName(student),
+          co.teacher || "",
+          co.room || "",
+          "", "", ""
+        ])
+      ];
+    }
+    function renderCourses() {
+      const root = document.getElementById("coursesView");
+      const visible = filteredCourses();
+      const groupsForTabs = normalizedCourseGroups();
+      const selectedCourseGroup = state.courseGroupFilter;
+      const canDeleteCourseGroup = selectedCourseGroup !== "all" && !["Common", "Other"].includes(selectedCourseGroup);
+      const selectedRosterCourse = state.courses.find(co => co.id === state.courseRoster) || null;
+      if (!selectedRosterCourse) state.courseRoster = "";
+      const enrolledCourses = coursesWithStudents();
+      root.innerHTML = `<div class="toolbar"><div><h2>Course setup</h2><p>Courses, teachers, rooms, groups, colors, and student lists.</p></div><div class="toolbar-actions"><button id="printAllCourseRosters" type="button" ${enrolledCourses.length ? "" : "disabled"}>Print all class lists</button><button id="downloadAllCourseRosters" type="button" ${enrolledCourses.length ? "" : "disabled"}>Export all class lists</button><button id="addPaletteColor" type="button">Manage colors</button><button class="primary" id="addCourse">Add course</button><span class="export-status" id="allCourseRosterExportStatus" role="status"></span></div></div><div class="course-controls"><input id="courseFilter" value="${escapeHtml(state.courseFilter)}" placeholder="Search courses, teachers, rooms, groups"><select id="courseSort"><option value="group" ${state.courseSort==="group"?"selected":""}>Group order</option><option value="alpha" ${state.courseSort==="alpha"?"selected":""}>Alphabetical A-Z</option></select><input id="courseGroups" value="${escapeHtml(groupsForTabs.join(", "))}" placeholder="Group order, comma separated"><button id="clearCourseFilter" type="button">Clear</button></div><div class="course-tab-row"><div class="tabs course-tabs"><button class="${state.courseGroupFilter==="all"?"active":""}" data-course-group-filter="all">All</button>${groupsForTabs.map(group => `<button class="${state.courseGroupFilter===group?"active":""}" data-course-group-filter="${escapeHtml(group)}">${escapeHtml(group)}</button>`).join("")}</div><button class="danger" id="deleteCourseGroup" type="button" ${canDeleteCourseGroup ? "" : "disabled"}>${canDeleteCourseGroup ? `Delete ${escapeHtml(selectedCourseGroup)} group` : "Delete selected group"}</button></div><p style="margin-bottom:8px;">Showing ${visible.length} of ${state.courses.length} courses</p>${selectedRosterCourse ? courseRosterSectionHtml(selectedRosterCourse) : ""}<div class="table-wrap"><table class="course-table"><thead><tr><th class="course-group">Group</th><th>Course</th><th>Teacher</th><th>Classroom</th><th class="course-color">Color</th><th class="course-id">ID</th><th class="course-actions">Action</th></tr></thead><tbody>${visible.map(co => `<tr><td><select data-course="${co.id}|group">${courseGroupOptionsHtml(courseGroupLabel(co))}</select></td><td><input data-course="${co.id}|name" value="${escapeHtml(co.name || "")}"></td><td><input data-course="${co.id}|teacher" value="${escapeHtml(co.teacher || "")}" placeholder="Teacher"></td><td><input data-course="${co.id}|room" value="${escapeHtml(co.room || "")}" placeholder="Classroom"></td><td><input type="color" data-course="${co.id}|color" value="${escapeHtml(co.color || "#f8fafc")}"></td><td><input value="${escapeHtml(co.id)}" disabled></td><td><div class="course-action-buttons"><button data-course-roster="${co.id}" type="button">Students</button><button class="danger" data-delete-course="${co.id}" type="button">Delete</button></div></td></tr>`).join("")}</tbody></table></div>`;
+      root.querySelector("#printAllCourseRosters").onclick = () => printCourseRosters(enrolledCourses);
+      root.querySelector("#downloadAllCourseRosters").onclick = () => exportWithStatus(
+        root.querySelector("#downloadAllCourseRosters"),
+        root.querySelector("#allCourseRosterExportStatus"),
+        () => downloadWorkbook(exportFileName("all_class_student_lists"), enrolledCourses.map(co => ({ name: co.name, rows: rowsForCourseRoster(co) })))
+      );
+      root.querySelectorAll("[data-course-roster]").forEach(button => button.onclick = () => {
+        state.courseRoster = button.dataset.courseRoster;
+        renderCourses();
+        save();
+      });
+      if (selectedRosterCourse) {
+        root.querySelector("#closeCourseRoster").onclick = () => {
+          state.courseRoster = "";
+          renderCourses();
+          save();
+        };
+        root.querySelector("#printCourseRoster").onclick = () => printCourseRosters([selectedRosterCourse]);
+        root.querySelector("#downloadCourseRoster").onclick = () => exportWithStatus(
+          root.querySelector("#downloadCourseRoster"),
+          root.querySelector("#courseRosterExportStatus"),
+          () => downloadWorkbook(exportFileName(selectedRosterCourse.name.replace(/\s+/g, "_") + "_student_list"), [{ name: selectedRosterCourse.name, rows: rowsForCourseRoster(selectedRosterCourse) }])
+        );
+      }
+      root.querySelectorAll('input[type="color"][data-course]').forEach(input => {
+        const [courseId] = input.dataset.course.split("|");
+        const co = state.courses.find(item => item.id === courseId);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "color-swatch-button";
+        button.dataset.openCourseColor = courseId;
+        button.title = `Choose color for ${co ? co.name : "course"}`;
+        button.setAttribute("aria-label", button.title);
+        button.innerHTML = `<span style="background:${normalizeHexColor(co && co.color)}"></span>`;
+        input.parentElement.classList.add("course-color-cell");
+        input.replaceWith(button);
+      });
+      const availablePaletteColors = coursePaletteColors();
+      const presetPaletteColors = availablePaletteColors.filter(color => defaultCourseColors.includes(color));
+      const customPaletteColors = availablePaletteColors.filter(color => !defaultCourseColors.includes(color));
+      root.insertAdjacentHTML("beforeend", `<dialog class="color-dialog" id="courseColorDialog" aria-labelledby="courseColorDialogTitle"><div class="color-dialog-header"><h3 id="courseColorDialogTitle">Choose course color</h3><button class="dialog-close" id="closeCourseColorDialog" type="button" aria-label="Close" title="Close">&#215;</button></div><div class="palette-section"><div class="palette-label">Preset colors</div>${presetPaletteColors.length ? `<div class="color-palette">${presetPaletteColors.map(color => `<button class="palette-swatch" data-palette-color="${color}" type="button" aria-label="Use color ${color}" title="${color}"><span style="background:${color}"></span></button>`).join("")}</div>` : `<p class="empty-palette">No preset colors saved.</p>`}</div><div class="palette-section"><div class="palette-label">Custom colors</div>${customPaletteColors.length ? `<div class="color-palette">${customPaletteColors.map(color => `<button class="palette-swatch" data-palette-color="${color}" data-palette-custom="true" type="button" aria-label="Use custom color ${color}" title="${color}"><span style="background:${color}"></span></button>`).join("")}</div>` : `<p class="empty-palette">No custom colors saved.</p>`}</div><div class="custom-color-row"><input id="customCourseColor" type="color" value="#f8fafc" aria-label="Custom course color"><button id="addCustomCourseColor" type="button">Add to palette and use</button></div><button class="danger palette-delete hidden" id="deletePaletteColor" type="button" disabled>Delete selected color</button></dialog>`);
+      const colorDialog = root.querySelector("#courseColorDialog");
+      let colorCourseId = "";
+      let selectedPaletteColor = "";
+      const applyCourseColor = (value, remember) => {
+        const color = normalizeHexColor(value);
+        if (remember) {
+          state.hiddenCourseColors = state.hiddenCourseColors.filter(item => normalizeHexColor(item) !== color);
+          if (!defaultCourseColors.includes(color) && !state.customCourseColors.includes(color)) state.customCourseColors.push(color);
+        }
+        const co = state.courses.find(item => item.id === colorCourseId);
+        if (co) co.color = color;
+        colorDialog.close();
+        render();
+      };
+      root.querySelector("#addPaletteColor").onclick = () => {
+        colorCourseId = "";
+        selectedPaletteColor = "";
+        root.querySelector("#courseColorDialogTitle").textContent = "Manage colors";
+        root.querySelector("#customCourseColor").value = "#f8fafc";
+        root.querySelector("#addCustomCourseColor").textContent = "Add to palette";
+        const deleteButton = root.querySelector("#deletePaletteColor");
+        deleteButton.classList.remove("hidden");
+        deleteButton.disabled = true;
+        root.querySelectorAll("[data-palette-color]").forEach(swatch => { swatch.classList.remove("active"); swatch.disabled = false; });
+        colorDialog.showModal();
+      };
+      root.querySelectorAll("[data-open-course-color]").forEach(button => button.onclick = () => {
+        colorCourseId = button.dataset.openCourseColor;
+        const co = state.courses.find(item => item.id === colorCourseId);
+        const currentColor = normalizeHexColor(co && co.color);
+        root.querySelector("#courseColorDialogTitle").textContent = `Choose color for ${co ? co.name : "course"}`;
+        root.querySelector("#customCourseColor").value = currentColor;
+        root.querySelector("#addCustomCourseColor").textContent = "Add to palette and use";
+        root.querySelector("#deletePaletteColor").classList.add("hidden");
+        root.querySelectorAll("[data-palette-color]").forEach(swatch => { swatch.disabled = false; swatch.classList.toggle("active", swatch.dataset.paletteColor === currentColor); });
+        colorDialog.showModal();
+      });
+      root.querySelectorAll("[data-palette-color]").forEach(button => button.onclick = () => {
+        if (colorCourseId) {
+          applyCourseColor(button.dataset.paletteColor, false);
+          return;
+        }
+        selectedPaletteColor = button.dataset.paletteColor;
+        root.querySelectorAll("[data-palette-color]").forEach(swatch => swatch.classList.toggle("active", swatch === button));
+        root.querySelector("#deletePaletteColor").disabled = false;
+      });
+      root.querySelector("#addCustomCourseColor").onclick = () => applyCourseColor(root.querySelector("#customCourseColor").value, true);
+      root.querySelector("#deletePaletteColor").onclick = () => {
+        if (!selectedPaletteColor || !removeCoursePaletteColor(selectedPaletteColor)) return;
+        colorDialog.close();
+        render();
+      };
+      root.querySelector("#closeCourseColorDialog").onclick = () => colorDialog.close();
+      colorDialog.onclick = event => { if (event.target === colorDialog) colorDialog.close(); };
+      root.querySelector("#addCourse").onclick = () => {
+        const id = "course-" + Date.now();
+        const firstTeachingGroup = normalizedCourseGroups().find(group => group !== "Common" && group !== "Other") || "Other";
+        const group = state.courseGroupFilter !== "all" ? state.courseGroupFilter : firstTeachingGroup;
+        state.courses.push({ id, name:"New Course", teacher:"", room:"", color:"#f8fafc", group });
+        render();
+      };
+      root.querySelector("#courseFilter").oninput = e => {
+        state.courseFilter = e.target.value;
+        renderCourses();
+        const input = document.getElementById("courseFilter");
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+        save();
+      };
+      root.querySelector("#courseSort").onchange = e => { state.courseSort = e.target.value; render(); };
+      root.querySelector("#clearCourseFilter").onclick = () => { state.courseFilter = ""; renderCourses(); save(); };
+      root.querySelector("#courseGroups").onchange = e => {
+        const next = e.target.value.split(",").map(group => group.trim()).filter(Boolean);
+        next.forEach(restoreCourseGroup);
+        state.courseGroups = [...new Set(next.length ? next : defaultCourseGroups)];
+        state.courses.forEach(co => { if (!state.courseGroups.includes(co.group)) state.courseGroups.push(co.group); });
+        if (state.courseGroupFilter !== "all" && !state.courseGroups.includes(state.courseGroupFilter)) state.courseGroupFilter = "all";
+        render();
+      };
+      root.querySelectorAll("[data-course-group-filter]").forEach(b => b.onclick = () => { state.courseGroupFilter = b.dataset.courseGroupFilter; renderCourses(); save(); });
+      root.querySelector("#deleteCourseGroup").onclick = () => {
+        if (!canDeleteCourseGroup) return;
+        const courseCount = state.courses.filter(co => courseGroupLabel(co) === selectedCourseGroup).length;
+        if (!confirm(`Delete course group ${selectedCourseGroup}? ${courseCount} course${courseCount === 1 ? "" : "s"} will move to Other. The timetable year group will not be deleted.`)) return;
+        removeCourseGroup(selectedCourseGroup);
+        render();
+      };
+      root.querySelectorAll("[data-delete-course]").forEach(b => b.onclick = () => {
+        const co = course(b.dataset.deleteCourse);
+        if (!co) return;
+        if (["self-study", "empty"].includes(co.id)) {
+          alert(`${co.name} is required for student timetable defaults. You can edit its name, teacher, room, and color.`);
+          return;
+        }
+        if (!confirm(`Delete ${co.name}? This removes it from timetables, students, and saved print plans.`)) return;
+        removeCourseEverywhere(co.id);
+        render();
+      });
+      root.querySelectorAll("[data-course]").forEach(i => {
+        const update = () => {
+          const [id, key] = i.dataset.course.split("|");
+          const co = state.courses.find(x => x.id === id);
+          co[key] = i.value;
+          if (key === "group") {
+            restoreCourseGroup(i.value);
+            if (!state.courseGroups.includes(i.value)) state.courseGroups.push(i.value);
+          }
+          save();
+          if (key === "group") renderCourses();
+        };
+        i.oninput = update;
+        i.onchange = update;
+      });
+    }
+    function renderStudents() {
+      const root = document.getElementById("studentsView");
+      const selectedYearGroup = state.groups.find(group => group.id === state.studentYearGroupFilter) || state.groups[0];
+      state.studentYearGroupFilter = selectedYearGroup.id;
+      const studentsInYearGroup = studentsForYearGroup(selectedYearGroup.id);
+      const stu = studentsInYearGroup.find(student => student.id === state.student) || studentsInYearGroup[0] || null;
+      if (stu) state.student = stu.id;
+      const groupsForTabs = normalizedCourseGroups().filter(group => selectableStudentCourses().some(co => courseGroupLabel(co) === group));
+      const visibleCourses = filteredStudentCourses();
+      const studentDetails = stu ? `<div class="panel"><input id="studentName" value="${escapeHtml(stu.name)}" aria-label="Student name"><select id="studentGroup" aria-label="Student year group">${state.groups.map(g => `<option value="${escapeHtml(g.id)}" ${g.id===stu.group?'selected':''}>${escapeHtml(g.name)}</option>`).join("")}</select><div class="student-course-controls"><input id="studentCourseFilter" value="${escapeHtml(state.studentCourseFilter)}" placeholder="Search courses, teachers, rooms, groups"><button id="clearStudentCourseFilter" type="button">Clear</button></div><div class="tabs course-tabs"><button class="${state.studentCourseGroupFilter==="all"?"active":""}" data-student-course-group="all">All</button>${groupsForTabs.map(group => `<button class="${state.studentCourseGroupFilter===group?"active":""}" data-student-course-group="${escapeHtml(group)}">${escapeHtml(group)}</button>`).join("")}</div><p>Showing ${visibleCourses.length} of ${selectableStudentCourses().length} selectable courses</p><div class="table-wrap"><table class="student-course-table"><thead><tr><th class="pick">Pick</th><th class="group">Group</th><th>Course</th><th>Teacher</th><th>Classroom</th></tr></thead><tbody>${visibleCourses.map(co => `<tr class="${stu.courses.includes(co.id) ? "selected" : ""}"><td class="pick"><input type="checkbox" data-pick="${co.id}" ${stu.courses.includes(co.id)?"checked":""}></td><td class="group">${escapeHtml(courseGroupLabel(co))}</td><td>${escapeHtml(co.name || "")}</td><td>${escapeHtml(co.teacher || "")}</td><td>${escapeHtml(co.room || "")}</td></tr>`).join("")}</tbody></table></div></div>` : `<div class="panel empty-student"><h3>No students in ${escapeHtml(selectedYearGroup.name)}</h3><p>Use Add student to create the first one.</p></div>`;
+      root.innerHTML = `<div class="toolbar"><div><h2>Student choices</h2><p>Select what each student takes.</p></div><button class="primary" id="addStudent">Add student</button></div><div class="split"><div class="student-picker"><label>Year group<select id="studentYearGroupPicker">${state.groups.map(group => `<option value="${escapeHtml(group.id)}" ${group.id===selectedYearGroup.id?"selected":""}>${escapeHtml(group.name)}</option>`).join("")}</select></label><label>Student<select id="studentPicker" ${stu ? "" : "disabled"}>${stu ? studentsInYearGroup.map(student => `<option value="${escapeHtml(student.id)}" ${student.id===stu.id?"selected":""}>${escapeHtml(student.name)}</option>`).join("") : `<option>No students</option>`}</select></label><div class="student-count">${studentsInYearGroup.length} student${studentsInYearGroup.length === 1 ? "" : "s"} in ${escapeHtml(selectedYearGroup.name)}</div></div>${studentDetails}</div>`;
+      const addStudentButton = root.querySelector("#addStudent");
+      const studentToolbarActions = document.createElement("div");
+      studentToolbarActions.className = "toolbar-actions";
+      const deleteStudentButton = document.createElement("button");
+      deleteStudentButton.id = "deleteStudent";
+      deleteStudentButton.type = "button";
+      deleteStudentButton.className = "danger";
+      deleteStudentButton.textContent = "Delete student";
+      deleteStudentButton.disabled = !stu;
+      addStudentButton.parentElement.appendChild(studentToolbarActions);
+      studentToolbarActions.append(deleteStudentButton, addStudentButton);
+      root.querySelector("#addStudent").onclick = () => {
+        const id = uniqueStudentId();
+        state.students.push({ id, name:"New Student", group:selectedYearGroup.id, courses:["pe"] });
+        state.student = id;
+        state.studentYearGroupFilter = selectedYearGroup.id;
+        render();
+      };
+      root.querySelector("#deleteStudent").onclick = () => {
+        if (!stu || !confirm(`Delete ${stu.name}? Their saved timetable plan will also be removed.`)) return;
+        removeStudent(stu.id);
+        render();
+      };
+      root.querySelector("#studentYearGroupPicker").onchange = event => {
+        state.studentYearGroupFilter = event.target.value;
+        const firstStudent = studentsForYearGroup(event.target.value)[0];
+        if (firstStudent) state.student = firstStudent.id;
+        render();
+      };
+      root.querySelector("#studentPicker").onchange = event => { if (stu && selectStudent(event.target.value)) render(); };
+      if (!stu) return;
+      root.querySelector("#studentName").oninput = e => { stu.name = e.target.value; save(); };
+      root.querySelector("#studentGroup").onchange = e => { stu.group = e.target.value; state.studentYearGroupFilter = e.target.value; delete state.studentPlans[stu.id]; render(); };
+      root.querySelector("#studentCourseFilter").oninput = e => {
+        state.studentCourseFilter = e.target.value;
+        renderStudents();
+        const input = document.getElementById("studentCourseFilter");
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+        save();
+      };
+      root.querySelector("#clearStudentCourseFilter").onclick = () => { state.studentCourseFilter = ""; renderStudents(); save(); };
+      root.querySelectorAll("[data-student-course-group]").forEach(b => b.onclick = () => { state.studentCourseGroupFilter = b.dataset.studentCourseGroup; renderStudents(); save(); });
+      root.querySelectorAll("[data-pick]").forEach(ch => ch.onchange = () => { stu.courses = ch.checked ? [...new Set([...stu.courses, ch.dataset.pick])] : stu.courses.filter(x => x !== ch.dataset.pick); delete state.studentPlans[stu.id]; save(); });
+    }
+    function emptyStudentPlan() {
+      const plan = {};
+      periods.forEach(p => {
+        plan[p.id] = {};
+        days.forEach(day => plan[p.id][day] = []);
+      });
+      return plan;
+    }
+    function isFridayFinalPeriod(periodId, day) {
+      return day === "FRIDAY" && periods.slice(-2).some(period => period.id === periodId);
+    }
+    function resolvedStudentPlanItems(plan, periodId, day) {
+      const items = plan[periodId] && plan[periodId][day] ? plan[periodId][day] : [];
+      if (items.some(item => item.id)) return items;
+      return isFridayFinalPeriod(periodId, day) ? [] : [{ id: "self-study", lane: "full" }];
+    }
+    function studentCandidates(stu, periodId, day) {
+      const selected = new Set(stu.courses || []);
+      const homeGroup = state.groups.find(g => g.id === stu.group) || state.groups[0];
+      const byId = new Map();
+      state.groups.forEach(group => {
+        sortedCells(group.timetable[periodId][day] || []).forEach(item => {
+          const co = course(item.id);
+          if (!co) return;
+          const includeCommon = isAutomaticStudentCourse(co) && group.id === homeGroup.id;
+          const includePicked = selected.has(co.id);
+          if (includeCommon || includePicked) byId.set(co.id, co);
+        });
+      });
+      const candidates = [...byId.values()].sort(courseCompare);
+      return candidates.some(co => co.id !== "empty") ? candidates.filter(co => co.id !== "empty") : candidates;
+    }
+    function buildStudentPlanSlot(stu, periodId, day) {
+      if (isFridayFinalPeriod(periodId, day)) return [];
+      const candidates = studentCandidates(stu, periodId, day).slice(0, maxLayers);
+      if (candidates.length === 1) return [{ id: candidates[0].id, lane: "full" }];
+      if (candidates.length) return candidates.map((co, index) => ({ id: co.id, lane: String(index) }));
+      return [{ id: "self-study", lane: "full" }];
+    }
+    function refreshStudentPlanSlotForGroup(groupId, periodId, day) {
+      state.students.filter(student => student.group === groupId).forEach(student => {
+        const plan = state.studentPlans[student.id];
+        if (plan && plan[periodId]) plan[periodId][day] = buildStudentPlanSlot(student, periodId, day);
+      });
+    }
+    function buildStudentPlan(stu) {
+      const plan = emptyStudentPlan();
+      periods.forEach(p => days.forEach(day => {
+        plan[p.id][day] = buildStudentPlanSlot(stu, p.id, day);
+      }));
+      return plan;
+    }
+    function ensureStudentPlan(stu) {
+      if (!state.studentPlans[stu.id]) state.studentPlans[stu.id] = buildStudentPlan(stu);
+      return state.studentPlans[stu.id];
+    }
+    function planOptionsHtml(stu, p, day, selectedId) {
+      const picked = studentCandidates(stu, p.id, day);
+      const emptyCourse = course("empty");
+      if (emptyCourse && !picked.some(co => co.id === emptyCourse.id)) picked.push(emptyCourse);
+      if (selectedId && !picked.some(co => co.id === selectedId)) {
+        const selected = course(selectedId);
+        if (selected) picked.push(selected);
+      }
+      return `<option value="">Free</option>${picked.sort(courseCompare).map(co => `<option value="${co.id}" ${selectedId===co.id ? "selected" : ""}>${escapeHtml(co.name)}</option>`).join("")}`;
+    }
+    function studentPlanCellHtml(stu, plan, p, day) {
+      const items = resolvedStudentPlanItems(plan, p.id, day);
+      const full = items.find(x => x.lane === "full");
+      if (full) {
+        const co = course(full.id);
+        return `<td><div class="stack merged"><div class="cell-tools"><button class="cell-action" data-plan-mode="${p.id}|${day}|split" type="button">Split</button></div><label class="lesson" style="background:${co ? co.color : "#fff"}"><select data-plan-edit="${p.id}|${day}|full">${planOptionsHtml(stu, p, day, full.id)}</select>${co && co.id !== "empty" ? `<span>${courseMeta(co)}</span>` : ""}</label></div></td>`;
+      }
+      const count = layerCount(items);
+      const tools = `${canMergeCell(items) ? `<button class="cell-action" data-plan-mode="${p.id}|${day}|merge" type="button">Merge</button>` : ""}${count < maxLayers ? `<button class="cell-action" data-plan-mode="${p.id}|${day}|add" type="button">+ Layer</button>` : ""}${count > 1 ? `<button class="cell-action" data-plan-mode="${p.id}|${day}|remove" type="button">- Layer</button>` : ""}`;
+      return `<td><div class="stack" style="grid-template-rows:repeat(${Math.max(1, count)}, 1fr); min-height:${Math.max(48, count * 24)}px">${tools ? `<div class="cell-tools">${tools}</div>` : ""}${Array.from({ length: Math.max(1, count) }, (_, index) => {
+        const item = lessonAt(items, index);
+        const co = item ? course(item.id) : null;
+        return `<label class="lesson" style="background:${co ? co.color : "#fff"}"><select data-plan-edit="${p.id}|${day}|${index}">${planOptionsHtml(stu, p, day, item && item.id)}</select>${co && co.id !== "empty" ? `<span>${courseMeta(co)}</span>` : ""}</label>`;
+      }).join("")}</div></td>`;
+    }
+    function studentPlanHtml(stu, plan) {
+      return `<div class="student-builder"><div class="builder-tools"><div><select id="exportStudent">${studentPrintOptionsHtml(stu.id)}</select><button id="rebuildStudentPlan" type="button">Rebuild from selected courses</button></div><div><button id="downloadStudent">Selected student Excel</button><button class="primary" id="downloadAllStudents">All students Excel</button></div></div><h2 class="timetable-headline">${escapeHtml(stu.name)} Timetable</h2><div class="table-wrap"><table class="timetable"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day=>`<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(p => `<tr><td class="period">${p.label}</td><td class="time">${p.time}</td>${days.map(day => studentPlanCellHtml(stu, plan, p, day)).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+    }
+    function teacherSlotCourses(teacher, periodId, day) {
+      const out = [];
+      state.groups.forEach(group => sortedCells(group.timetable[periodId][day] || []).forEach(item => {
+        const co = course(item.id);
+        if (co && co.teacher === teacher) out.push({ course: co, group });
+      }));
+      const groupRank = new Map(orderedStudentGroupsForPrint().map((group, index) => [group.id, index]));
+      return out.sort((a, b) => (groupRank.get(a.group.id) ?? state.groups.length) - (groupRank.get(b.group.id) ?? state.groups.length) || a.course.name.localeCompare(b.course.name));
+    }
+    function teacherPrintCellHtml(teacher, p, day) {
+      const lessons = teacherSlotCourses(teacher, p.id, day);
+      const count = Math.max(1, lessons.length);
+      return `<td><div class="stack" style="grid-template-rows:repeat(${count}, 1fr); min-height:${Math.max(48, count * 28)}px">${lessons.length ? lessons.map(({ course: co, group }) => `<div class="readonly-lesson" style="background:${co.color || "#fff"}">${escapeHtml(co.name)} (${escapeHtml(group.name)})<span>${escapeHtml(co.room || "No room")}</span></div>`).join("") : `<div class="readonly-lesson">Free</div>`}</div></td>`;
+    }
+    function teacherStudentGroupsForSlot(teacher, periodId, day) {
+      const byCourse = new Map();
+      teacherSlotCourses(teacher, periodId, day).forEach(({ course: co, group }) => {
+        if (!byCourse.has(co.id)) byCourse.set(co.id, { course: co, groups: [], students: [] });
+        const entry = byCourse.get(co.id);
+        if (!entry.groups.some(item => item.id === group.id)) entry.groups.push(group);
+      });
+      if (!byCourse.size) return [];
+      studentsInPrintOrder().forEach(student => {
+        const attending = new Set(resolvedStudentPlanItems(ensureStudentPlan(student), periodId, day).map(item => item.id).filter(Boolean));
+        attending.forEach(courseId => {
+          const entry = byCourse.get(courseId);
+          if (entry) entry.students.push(student);
+        });
+      });
+      return [...byCourse.values()];
+    }
+    function teacherRosterCourseLabel(entry) {
+      const groups = entry.groups.map(group => group.name).join(", ");
+      return `${entry.course.name}${groups ? ` (${groups})` : ""}`;
+    }
+    function teacherStudentNameRows(students) {
+      const labels = students.map(selfStudyStudentLabel);
+      const rows = [];
+      for (let index = 0; index < labels.length; index += 2) rows.push(labels.slice(index, index + 2).join("  |  "));
+      return rows;
+    }
+    function teacherStudentListCellHtml(teacher, periodId, day) {
+      const classes = teacherStudentGroupsForSlot(teacher, periodId, day);
+      if (!classes.length) return `<td><div class="teacher-roster-cell"><span class="none">No class</span></div></td>`;
+      return `<td><div class="teacher-roster-cell">${classes.map(entry => `<div class="teacher-roster-course" style="background:${normalizeHexColor(entry.course.color)}"><strong>${escapeHtml(teacherRosterCourseLabel(entry))}</strong>${entry.students.length ? `<div class="teacher-roster-names">${entry.students.map(student => `<span>${escapeHtml(selfStudyStudentLabel(student))}</span>`).join("")}</div>` : `<span class="none">No students</span>`}</div>`).join("")}</div></td>`;
+    }
+    function teacherStudentListHtml(teacher) {
+      return `<div class="teacher-roster-section"><h2 class="timetable-headline">${escapeHtml(teacher)} Class Student List</h2><div class="table-wrap"><table class="timetable teacher-roster-table"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day => `<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(period => `<tr><td class="period">${escapeHtml(period.label || "")}</td><td class="time">${escapeHtml(period.time || "")}</td>${days.map(day => teacherStudentListCellHtml(teacher, period.id, day)).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+    }
+    function printableTeacherTimetableHtml(teacher) {
+      return `<section class="print-sheet"><h2>${escapeHtml(teacher)} Timetable</h2><table class="timetable"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day => `<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(period => `<tr><td class="period">${escapeHtml(period.label || "")}</td><td class="time">${escapeHtml(period.time || "")}</td>${days.map(day => teacherPrintCellHtml(teacher, period, day)).join("")}</tr>`).join("")}</tbody></table></section>`;
+    }
+    function printableTeacherStudentListHtml(teacher) {
+      return `<section class="print-sheet"><h2>${escapeHtml(teacher)} Class Student List</h2><table class="timetable teacher-roster-table"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day => `<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(period => `<tr><td class="period">${escapeHtml(period.label || "")}</td><td class="time">${escapeHtml(period.time || "")}</td>${days.map(day => teacherStudentListCellHtml(teacher, period.id, day)).join("")}</tr>`).join("")}</tbody></table></section>`;
+    }
+    function printTeacherSheets(teachers, type) {
+      const renderer = type === "student-list" ? printableTeacherStudentListHtml : printableTeacherTimetableHtml;
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = teachers.map(renderer).join("");
+      const cleanup = () => { printArea.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+      window.addEventListener("afterprint", cleanup);
+      requestAnimationFrame(() => window.print());
+    }
+    function teacherPeriodSummary(teacher) {
+      const byDay = Object.fromEntries(days.map(day => [day, periods.filter(period => teacherSlotCourses(teacher, period.id, day).length > 0).length]));
+      return { byDay, total: days.reduce((sum, day) => sum + byDay[day], 0) };
+    }
+    function teacherClassBreakdown(teacher) {
+      const counts = new Map();
+      periods.forEach(period => days.forEach(day => {
+        const courseNames = new Set();
+        state.groups.forEach(group => {
+          const courseIds = new Set(sortedCells(group.timetable[period.id][day] || []).map(item => item.id));
+          courseIds.forEach(courseId => {
+            const co = course(courseId);
+            if (co && co.teacher === teacher) courseNames.add(co.name);
+          });
+        });
+        courseNames.forEach(name => counts.set(name, (counts.get(name) || 0) + 1));
+      }));
+      return [...counts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
+    }
+    function teacherLessonTotal(teacher) {
+      return teacherClassBreakdown(teacher).reduce((sum, item) => sum + item.count, 0);
+    }
+    function teacherClassBreakdownHtml(teacher) {
+      const classes = teacherClassBreakdown(teacher);
+      if (!classes.length) return `<div class="workload-empty">No scheduled lessons</div>`;
+      return `<div class="workload-breakdown">${classes.map(item => `<div class="workload-class"><span>${escapeHtml(item.name)}</span><strong>${item.count}</strong></div>`).join("")}</div>`;
+    }
+    function teacherClassBreakdownText(teacher) {
+      return teacherClassBreakdown(teacher).map(item => `${item.name}: ${item.count}`).join("\n");
+    }
+    function rowsForTeacherWorkload(teachers) {
+      return [
+        [{ value: "Teacher Workload", fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Teacher", "Total lessons", "Classes taught", "", "", "", ""],
+        ...teachers.map(teacher => [
+          teacher,
+          teacherLessonTotal(teacher),
+          teacherClassBreakdownText(teacher),
+          "", "", "", ""
+        ])
+      ];
+    }
+    function teacherSummaryHtml(teacher) {
+      const summary = teacherPeriodSummary(teacher);
+      return `<div class="teacher-summary"><h3>Teaching period summary</h3><div class="teacher-summary-grid"><div class="teacher-summary-item teacher-summary-total"><strong>${summary.total}</strong><span>Total periods</span></div>${days.map(day => `<div class="teacher-summary-item"><strong>${summary.byDay[day]}</strong><span>${day.charAt(0) + day.slice(1).toLowerCase()}</span></div>`).join("")}</div></div>`;
+    }
+    function teacherPrintHtml(teacher, teachers) {
+      return `<div class="teacher-print"><div class="builder-tools"><div><select id="exportTeacher">${teachers.map(t => `<option value="${escapeHtml(t)}" ${t===teacher?"selected":""}>${escapeHtml(t)}</option>`).join("")}</select></div></div><div class="teacher-output-actions"><div class="teacher-output-row"><strong>Selected teacher</strong><button id="printTeacherTimetable" type="button">Print timetable</button><button id="downloadTeacherTimetable" type="button">Timetable Excel</button><button id="printTeacherStudentList" type="button">Print student list</button><button id="downloadTeacherStudentList" type="button">Student list Excel</button></div><div class="teacher-output-row"><strong>All teachers</strong><button id="printAllTeacherTimetables" type="button">Print all timetables</button><button id="downloadAllTeacherTimetables" type="button">All timetables Excel</button><button id="printAllTeacherStudentLists" type="button">Print all student lists</button><button class="primary" id="downloadAllTeacherStudentLists" type="button">All student lists Excel</button></div></div><h2 class="timetable-headline">${escapeHtml(teacher)} Timetable</h2><div class="table-wrap"><table class="timetable"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day=>`<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(p => `<tr><td class="period">${p.label}</td><td class="time">${p.time}</td>${days.map(day => teacherPrintCellHtml(teacher, p, day)).join("")}</tr>`).join("")}</tbody></table></div>${teacherStudentListHtml(teacher)}</div>`;
+    }
+    function rowsForStudentPlan(stu) {
+      const plan = ensureStudentPlan(stu);
+      return [
+        [{ value: stu.name + " Timetable", fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Period","Time",...days],
+        ...periods.flatMap(p => {
+          const coursesByDay = Object.fromEntries(days.map(day => [
+            day,
+            sortedCells(resolvedStudentPlanItems(plan, p.id, day)).map(item => course(item.id)).filter(co => co && co.id !== "empty")
+          ]));
+          return periodExportRows(p, coursesByDay);
+        })
+      ];
+    }
+    function exportCell(courses, prefix = "") {
+      const picked = courses.filter(Boolean);
+      return {
+        value: picked.map(co => courseExportText(co, prefix)).join("\n\n"),
+        fill: picked.length === 1 ? picked[0].color : ""
+      };
+    }
+    function periodExportRows(period, coursesByDay) {
+      const rowCount = Math.max(1, ...days.map(day => coursesByDay[day].length));
+      return Array.from({ length: rowCount }, (_, index) => [
+        index === 0 ? { value: period.label, rowSpan: rowCount } : "",
+        index === 0 ? { value: period.time, rowSpan: rowCount } : "",
+        ...days.map(day => {
+          const dayCourses = coursesByDay[day];
+          const co = dayCourses[index];
+          if (!co) return "";
+          const cell = exportCell([co]);
+          return dayCourses.length === 1 && rowCount > 1 ? { ...cell, rowSpan: rowCount } : cell;
+        })
+      ]);
+    }
+    function rowsForGroup(group, filter) {
+      return [
+        [{ value: group.name + " Timetable", fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Period","Time",...days],
+        ...periods.flatMap(p => {
+          const coursesByDay = Object.fromEntries(days.map(d => [
+            d,
+            sortedCells(group.timetable[p.id][d] || []).map(x => course(x.id)).filter(filter)
+          ]));
+          return periodExportRows(p, coursesByDay);
+        })
+      ];
+    }
+    function teacherExportCell(teacher, periodId, day) {
+      const lessons = teacherSlotCourses(teacher, periodId, day);
+      if (!lessons.length) return "";
+      return {
+        value: lessons.map(({ course: co, group }) =>
+          courseExportText({ ...co, name: `${co.name} (${group.name})` })
+        ).join("\n"),
+        fill: lessons[0].course.color || ""
+      };
+    }
+    function rowsForTeacherTimetable(teacher) {
+      return [
+        [{ value: teacher + " Timetable", fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Period","Time",...days],
+        ...periods.map(p => [
+          p.label,
+          p.time,
+          ...days.map(day => teacherExportCell(teacher, p.id, day))
+        ])
+      ];
+    }
+    function rowsForTeacherStudentList(teacher) {
+      return [
+        [{ value: `${teacher} Class Student List`, fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Period", "Time", ...days],
+        ...periods.map(period => [
+          period.label,
+          period.time,
+          ...days.map(day => {
+            const classes = teacherStudentGroupsForSlot(teacher, period.id, day);
+            if (!classes.length) return "";
+            const richText = [];
+            classes.forEach((entry, index) => {
+              const nameRows = teacherStudentNameRows(entry.students);
+              if (index) richText.push({ text: "\n\n" });
+              richText.push({ text: teacherRosterCourseLabel(entry), bold: true, color: "173D72", size: 12 });
+              richText.push({ text: `\n${nameRows.length ? nameRows.join("\n") : "No students"}` });
+            });
+            return {
+              value: classes.map(entry => {
+                const nameRows = teacherStudentNameRows(entry.students);
+                return `${teacherRosterCourseLabel(entry)}\n${nameRows.length ? nameRows.join("\n") : "No students"}`;
+              }).join("\n\n"),
+              richText,
+              fill: classes.length === 1 ? classes[0].course.color : ""
+            };
+          })
+        ])
+      ];
+    }
+    function scheduledSlotLessons(periodId, day) {
+      const lessons = new Map();
+      state.groups.forEach(group => {
+        const courseIds = new Set(sortedCells(group.timetable[periodId][day] || []).map(item => item.id));
+        courseIds.forEach(courseId => {
+          if (!courseId || courseId === "empty") return;
+          const co = course(courseId);
+          if (!co) return;
+          if (!lessons.has(courseId)) lessons.set(courseId, { course: co, groups: [] });
+          const entry = lessons.get(courseId);
+          if (!entry.groups.includes(group.name)) entry.groups.push(group.name);
+        });
+      });
+      return [...lessons.values()];
+    }
+    function unavailableTeachersForSlot(periodId, day) {
+      if (isFridayFinalPeriod(periodId, day)) return [];
+      const teachers = new Map();
+      scheduledSlotLessons(periodId, day).forEach(entry => {
+        const key = conflictResourceKey(entry.course.teacher, "Teacher");
+        if (!key) return;
+        if (!teachers.has(key)) teachers.set(key, { teacher: String(entry.course.teacher).trim(), courses: [] });
+        const result = teachers.get(key);
+        if (!result.courses.includes(entry.course.name)) result.courses.push(entry.course.name);
+      });
+      return [...teachers.values()].map(entry => ({ ...entry, courses: entry.courses.sort((a, b) => a.localeCompare(b)) })).sort((a, b) => a.teacher.localeCompare(b.teacher));
+    }
+    function teacherAvailabilityCellHtml(periodId, day) {
+      const unavailable = unavailableTeachersForSlot(periodId, day);
+      if (!unavailable.length) return "<td></td>";
+      return `<td><div class="availability-list">${unavailable.map(entry => `<div class="availability-teacher"><strong>${escapeHtml(entry.teacher)}</strong><span>${escapeHtml(entry.courses.join(", "))}</span></div>`).join("")}</div></td>`;
+    }
+    function teacherAvailabilityCellText(periodId, day) {
+      return unavailableTeachersForSlot(periodId, day).map(entry => `${entry.teacher} - ${entry.courses.join(", ")}`).join("\n");
+    }
+    function rowsForTeacherAvailability() {
+      return [
+        [{ value: "Teachers' Availability", fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Period", "Time", ...days],
+        ...periods.map(period => [
+          period.label,
+          period.time,
+          ...days.map(day => teacherAvailabilityCellText(period.id, day))
+        ])
+      ];
+    }
+    function printableTeacherAvailabilityHtml() {
+      return `<section class="print-sheet"><h2>Teachers' Availability</h2><table class="timetable availability-table"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day => `<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(period => `<tr><td class="period">${escapeHtml(period.label || "")}</td><td class="time">${escapeHtml(period.time || "")}</td>${days.map(day => teacherAvailabilityCellHtml(period.id, day)).join("")}</tr>`).join("")}</tbody></table></section>`;
+    }
+    function printTeacherAvailability() {
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = printableTeacherAvailabilityHtml();
+      const cleanup = () => { printArea.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+      window.addEventListener("afterprint", cleanup);
+      requestAnimationFrame(() => window.print());
+    }
+    function conflictResourceKey(value, type) {
+      const normalized = String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
+      const ignored = type === "Room"
+        ? ["", "-", "no room", "no room assigned", "no classroom", "no classroom assigned", "none", "n/a", "tbc", "tbd", "no teacher / room"]
+        : ["", "no teacher", "none", "n/a", "tbc", "tbd", "no teacher / room"];
+      return ignored.includes(normalized) ? "" : normalized;
+    }
+    function arrangementConflicts() {
+      const conflicts = [];
+      days.forEach(day => periods.forEach(period => {
+        const lessons = scheduledSlotLessons(period.id, day);
+        [
+          { type: "Teacher", resource: entry => entry.course.teacher },
+          { type: "Room", resource: entry => entry.course.room }
+        ].forEach(check => {
+          const resources = new Map();
+          lessons.forEach(entry => {
+            const key = conflictResourceKey(check.resource(entry), check.type);
+            if (!key) return;
+            if (!resources.has(key)) resources.set(key, { resource: String(check.resource(entry)).trim(), lessons: [] });
+            resources.get(key).lessons.push(entry);
+          });
+          resources.forEach(result => {
+            if (result.lessons.length > 1) conflicts.push({
+              type: check.type,
+              resource: result.resource,
+              day,
+              period,
+              lessons: result.lessons
+            });
+          });
+        });
+        lessons.filter(entry => !["lunch", "dinner", "empty"].includes(entry.course.id) && !conflictResourceKey(entry.course.room, "Room")).forEach(entry => {
+          conflicts.push({
+            type: "Missing room",
+            resource: "No classroom",
+            day,
+            period,
+            lessons: [entry]
+          });
+        });
+      }));
+      return conflicts.concat(studentArrangementConflicts());
+    }
+    function studentArrangementConflicts() {
+      const conflicts = [];
+      state.students.forEach(student => {
+        const plan = ensureStudentPlan(student);
+        days.forEach(day => periods.forEach(period => {
+          const candidates = studentCandidates(student, period.id, day).filter(co => !["empty", "self-study"].includes(co.id));
+          if (candidates.length < 2) return;
+          const saved = (plan[period.id] && plan[period.id][day] ? plan[period.id][day] : []).filter(item => item.id && !["empty", "self-study"].includes(item.id));
+          const resolved = saved.length === 1 && saved[0].lane === "full" && candidates.some(co => co.id === saved[0].id);
+          if (resolved) return;
+          const scheduled = new Map(scheduledSlotLessons(period.id, day).map(entry => [entry.course.id, entry]));
+          conflicts.push({
+            type: "Student",
+            resource: student.name,
+            student,
+            day,
+            period,
+            lessons: candidates.map(co => scheduled.get(co.id) || { course: co, groups: [] })
+          });
+        }));
+      });
+      return conflicts;
+    }
+    function resolveStudentArrangementConflict(studentId, periodId, day, courseId) {
+      const student = state.students.find(item => item.id === studentId);
+      if (!student) return false;
+      const candidates = studentCandidates(student, periodId, day);
+      if (!candidates.some(co => co.id === courseId)) return false;
+      const plan = ensureStudentPlan(student);
+      plan[periodId][day] = [{ id: courseId, lane: "full" }];
+      return true;
+    }
+    function conflictLessonsHtml(conflict) {
+      const choice = conflict.type === "Student"
+        ? `<div class="student-conflict-choice"><select aria-label="Choose lesson for ${escapeHtml(conflict.resource)}"><option value="">Choose a lesson</option>${conflict.lessons.map(entry => `<option value="${escapeHtml(entry.course.id)}">${escapeHtml(entry.course.name)}</option>`).join("")}</select><button data-resolve-student-conflict="${escapeHtml(conflict.student.id)}|${escapeHtml(conflict.period.id)}|${escapeHtml(conflict.day)}" type="button">Use class</button></div>`
+        : "";
+      return `<div class="conflict-lessons">${conflict.lessons.map(entry => `<div class="conflict-lesson"><strong>${escapeHtml(entry.course.name)}</strong><span>${escapeHtml(entry.groups.join(", "))}${entry.course.teacher ? ` | ${escapeHtml(entry.course.teacher)}` : ""}${entry.course.room ? ` | ${escapeHtml(entry.course.room)}` : ""}</span></div>`).join("")}</div>${choice}`;
+    }
+    function conflictMoveTarget(conflict) {
+      return conflict.lessons.slice().sort((a, b) => a.groups.length - b.groups.length || a.course.name.localeCompare(b.course.name))[0];
+    }
+    function knownAvailableRooms(periodId, day) {
+      const used = new Set(scheduledSlotLessons(periodId, day).map(entry => conflictResourceKey(entry.course.room, "Room")).filter(Boolean));
+      return [...new Map(state.courses.map(co => [conflictResourceKey(co.room, "Room"), String(co.room || "").trim()]).filter(([key]) => key && !used.has(key))).values()].sort((a, b) => a.localeCompare(b));
+    }
+    function groupsAreFreeForMove(entry, periodId, day) {
+      return entry.groups.every(groupName => {
+        const group = state.groups.find(item => item.name === groupName);
+        if (!group) return false;
+        return sortedCells(group.timetable[periodId][day] || []).every(item => !item.id || item.id === "empty");
+      });
+    }
+    function findAlternativeConflictSlot(conflict, entry) {
+      const candidates = [];
+      days.forEach(day => periods.forEach(period => {
+        if (day === conflict.day && period.id === conflict.period.id) return;
+        if (!String(period.label || "").trim()) return;
+        const lessons = scheduledSlotLessons(period.id, day);
+        if (lessons.some(item => item.course.id === entry.course.id)) return;
+        const teacherKey = conflictResourceKey(entry.course.teacher, "Teacher");
+        const roomKey = conflictResourceKey(entry.course.room, "Room");
+        const teacherBusy = teacherKey && lessons.some(item => conflictResourceKey(item.course.teacher, "Teacher") === teacherKey);
+        const roomBusy = roomKey && lessons.some(item => conflictResourceKey(item.course.room, "Room") === roomKey);
+        if (!teacherBusy && !roomBusy && groupsAreFreeForMove(entry, period.id, day)) {
+          candidates.push({ day, period, sameDay: day === conflict.day });
+        }
+      }));
+      return candidates.sort((a, b) => Number(b.sameDay) - Number(a.sameDay) || days.indexOf(a.day) - days.indexOf(b.day) || periods.indexOf(a.period) - periods.indexOf(b.period))[0] || null;
+    }
+    function conflictSuggestion(conflict) {
+      const target = conflictMoveTarget(conflict);
+      const groupText = target.groups.length ? ` (${target.groups.join(", ")})` : "";
+      if (conflict.type === "Student") return `Choose the lesson ${conflict.resource} will attend for this period.`;
+      if (conflict.type === "Missing room") {
+        const room = knownAvailableRooms(conflict.period.id, conflict.day)[0];
+        return room
+          ? `Assign ${target.course.name}${groupText} to ${room} for this period.`
+          : `Assign a classroom to ${target.course.name}${groupText}.`;
+      }
+      if (conflict.type === "Room") {
+        const room = knownAvailableRooms(conflict.period.id, conflict.day)[0];
+        if (room) return `Change ${target.course.name}${groupText} from ${conflict.resource} to ${room} for this period.`;
+      }
+      const alternative = findAlternativeConflictSlot(conflict, target);
+      if (alternative) return `Move ${target.course.name}${groupText} to ${alternative.day} period ${alternative.period.label} (${alternative.period.time}).`;
+      if (conflict.type === "Teacher") return `Move one of these lessons to another period, or assign a different teacher from ${conflict.resource}.`;
+      return `Assign one lesson to a different room, or move it to another period.`;
+    }
+    function conflictSuggestionsHtml(conflicts) {
+      if (!conflicts.length) return "";
+      return `<section class="conflict-suggestions"><h3>Suggested changes</h3><ol>${conflicts.map(conflict => `<li><strong>${escapeHtml(conflict.type)} conflict | ${escapeHtml(conflict.day)} ${escapeHtml(conflict.period.label || "")} ${escapeHtml(conflict.period.time || "")}</strong><span>${escapeHtml(conflictSuggestion(conflict))}</span></li>`).join("")}</ol></section>`;
+    }
+    function rowsForArrangementConflicts(conflicts) {
+      return [
+        [{ value: "Arrangement Conflicts", fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Type", "Day", "Period", "Time", "Teacher / room / student", "Lessons", "Suggestion"],
+        ...conflicts.map(conflict => [
+          conflict.type,
+          conflict.day,
+          conflict.period.label,
+          conflict.period.time,
+          conflict.resource,
+          conflict.lessons.map(entry => `${entry.course.name} (${entry.groups.join(", ")})`).join("\n"),
+          conflictSuggestion(conflict)
+        ])
+      ];
+    }
+    function selfStudyStudentsForSlot(periodId, day) {
+      const groupRank = new Map(state.groups.map((group, index) => [group.id, index]));
+      return state.students.filter(student => {
+        const items = resolvedStudentPlanItems(ensureStudentPlan(student), periodId, day).filter(item => item.id);
+        return items.length > 0 && items.every(item => item.id === "self-study");
+      }).sort((a, b) => {
+        const rank = (groupRank.get(a.group) ?? state.groups.length) - (groupRank.get(b.group) ?? state.groups.length);
+        return rank || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      });
+    }
+    function selfStudyStudentLabel(student) {
+      const group = state.groups.find(item => item.id === student.group);
+      return `${student.name}${group ? ` (${group.name})` : ""}`;
+    }
+    function selfStudyCellHtml(periodId, day) {
+      const students = selfStudyStudentsForSlot(periodId, day);
+      const selfStudy = course("self-study");
+      return `<td style="${students.length ? `background:${normalizeHexColor(selfStudy && selfStudy.color)}` : ""}"><div class="self-study-names">${students.length ? students.map(student => `<span>${escapeHtml(selfStudyStudentLabel(student))}</span>`).join("") : `<span class="none">No students</span>`}</div></td>`;
+    }
+    function rowsForSelfStudyList() {
+      const selfStudy = course("self-study");
+      const fill = normalizeHexColor(selfStudy && selfStudy.color);
+      return [
+        [{ value: "Self-Study Name List", fill: "#d9e2f3" }, "", "", "", "", "", ""],
+        ["Period", "Time", ...days],
+        ...periods.map(period => [
+          period.label,
+          period.time,
+          ...days.map(day => {
+            const names = selfStudyStudentsForSlot(period.id, day).map(selfStudyStudentLabel);
+            return names.length ? { value: names.join("\n"), fill } : "";
+          })
+        ])
+      ];
+    }
+    function renderStudentPrint() {
+      const root = document.getElementById("studentPrintView");
+      const orderedStudents = studentsInPrintOrder();
+      const stu = orderedStudents.find(s => s.id === state.student) || orderedStudents[0];
+      if (!stu) {
+        root.innerHTML = `<div class="toolbar"><div><h2>Student Print</h2><p>Add a student before exporting student timetables.</p></div></div>`;
+        return;
+      }
+      const plan = ensureStudentPlan(stu);
+      const sRows = rowsForStudentPlan(stu);
+      root.innerHTML = `<div class="toolbar"><div><h2>Student Print</h2><p>Resolve clashes for each student, then export one timetable or one workbook containing every student.</p></div></div><div class="print-grid"><div class="panel">${studentPlanHtml(stu, plan)}${mini(sRows)}</div></div>`;
+      root.querySelector("#exportStudent").onchange = e => {
+        if (!selectStudent(e.target.value)) return;
+        renderStudentPrint();
+        save();
+      };
+      root.querySelector("#rebuildStudentPlan").onclick = () => { state.studentPlans[stu.id] = buildStudentPlan(stu); render(); };
+      root.querySelectorAll("select[data-plan-edit]").forEach(s => s.onchange = () => {
+        const [pid, day, lane] = s.dataset.planEdit.split("|");
+        const plan = ensureStudentPlan(stu);
+        if (lane === "full") {
+          plan[pid][day] = s.value ? [{ id: s.value, lane: "full" }] : [];
+          render();
+          return;
+        }
+        const layer = Number.parseInt(lane, 10);
+        const cells = (plan[pid][day] || []).filter(x => x.lane !== "full" && laneIndex(x.lane) !== layer);
+        if (s.value) cells.push({ id: s.value, lane: String(layer) });
+        plan[pid][day] = sortedCells(cells);
+        render();
+      });
+      root.querySelectorAll("[data-plan-mode]").forEach(b => b.onclick = () => {
+        const [pid, day, mode] = b.dataset.planMode.split("|");
+        const plan = ensureStudentPlan(stu);
+        const cells = plan[pid][day] || [];
+        if (mode === "split") {
+          const full = cells.find(x => x.lane === "full") || cells[0];
+          plan[pid][day] = full ? [{ id: full.id, lane: "0" }] : [];
+        } else if (mode === "add") {
+          const normalized = cells.some(x => x.lane === "full")
+            ? [{ id: cells.find(x => x.lane === "full").id, lane: "0" }]
+            : cells.filter(x => x.lane !== "full").map(x => ({ id: x.id, lane: String(laneIndex(x.lane)) }));
+          const nextLayer = normalized.length ? layerCount(normalized) : 1;
+          if (nextLayer < maxLayers) normalized.push({ id: "", lane: String(nextLayer) });
+          plan[pid][day] = sortedCells(normalized);
+        } else if (mode === "remove") {
+          const count = cells.length ? layerCount(cells) : 1;
+          plan[pid][day] = sortedCells(cells.filter(x => x.lane !== "full" && laneIndex(x.lane) !== count - 1));
+        } else if (canMergeCell(cells)) {
+          const picked = realCells(cells)[0];
+          plan[pid][day] = picked ? [{ id: picked.id, lane: "full" }] : [];
+        }
+        render();
+      });
+      root.querySelector("#downloadStudent").onclick = () => downloadWorkbook(exportFileName(stu.name.replace(/\s+/g,"_") + "_timetable"), [{ name: stu.name, rows: rowsForStudentPlan(stu) }]);
+      root.querySelector("#downloadAllStudents").onclick = () => downloadWorkbook(exportFileName("all_student_timetables"), orderedStudents.map(student => ({ name: student.name, rows: rowsForStudentPlan(student) })));
+    }
+    function renderTeacherPrint() {
+      const root = document.getElementById("teacherPrintView");
+      const teachers = [...new Set(state.courses.map(c => c.teacher).filter(Boolean))].sort();
+      if (!teachers.includes(state.teacher)) state.teacher = teachers[0] || "";
+      if (!state.teacher) {
+        root.innerHTML = `<div class="toolbar"><div><h2>Teacher Print</h2><p>Add a teacher to a course before exporting teacher timetables.</p></div></div>`;
+        return;
+      }
+      const tRows = rowsForTeacherTimetable(state.teacher);
+      root.innerHTML = `<div class="toolbar"><div><h2>Teacher Print</h2><p>Print or export lesson timetables and class student lists separately.</p></div></div><div class="print-grid"><div class="panel">${teacherPrintHtml(state.teacher, teachers)}${mini(tRows)}</div></div>`;
+      root.querySelector("#exportTeacher").onchange = e => {
+        const nextTeacher = teachers[e.target.selectedIndex];
+        if (!nextTeacher) return;
+        state.teacher = nextTeacher;
+        renderTeacherPrint();
+        save();
+      };
+      root.querySelector("#printTeacherTimetable").onclick = () => printTeacherSheets([state.teacher], "timetable");
+      root.querySelector("#printTeacherStudentList").onclick = () => printTeacherSheets([state.teacher], "student-list");
+      root.querySelector("#printAllTeacherTimetables").onclick = () => printTeacherSheets(teachers, "timetable");
+      root.querySelector("#printAllTeacherStudentLists").onclick = () => printTeacherSheets(teachers, "student-list");
+      root.querySelector("#downloadTeacherTimetable").onclick = () => downloadWorkbook(exportFileName(state.teacher.replace(/\s+/g,"_") + "_teacher_timetable"), [{ name: state.teacher, rows: rowsForTeacherTimetable(state.teacher) }]);
+      root.querySelector("#downloadTeacherStudentList").onclick = () => downloadWorkbook(exportFileName(state.teacher.replace(/\s+/g,"_") + "_student_list"), [{ name: state.teacher, rows: rowsForTeacherStudentList(state.teacher) }]);
+      root.querySelector("#downloadAllTeacherTimetables").onclick = () => downloadWorkbook(exportFileName("all_teacher_timetables"), teachers.map(teacher => ({ name: teacher, rows: rowsForTeacherTimetable(teacher) })));
+      root.querySelector("#downloadAllTeacherStudentLists").onclick = () => downloadWorkbook(exportFileName("all_teacher_student_lists"), teachers.map(teacher => ({ name: teacher, rows: rowsForTeacherStudentList(teacher) })));
+    }
+    function renderTeacherWorkload() {
+      const root = document.getElementById("teacherWorkloadView");
+      const filter = String(state.teacherWorkloadFilter || "").trim().toLowerCase();
+      const sort = state.teacherWorkloadSort === "total" ? "total" : "name";
+      const allTeachers = [...new Set(state.courses.map(co => co.teacher).filter(Boolean))];
+      const teachers = allTeachers.filter(teacher => teacher.toLowerCase().includes(filter)).sort((a, b) => {
+        if (sort === "total") {
+          const difference = teacherLessonTotal(b) - teacherLessonTotal(a);
+          if (difference) return difference;
+        }
+        return a.localeCompare(b);
+      });
+      root.innerHTML = `<div class="toolbar"><div><h2>Teacher Workload</h2><p>Total lessons and course counts.</p></div><div class="toolbar-actions"><button class="primary" id="downloadTeacherWorkload" type="button">Export workload Excel</button><span class="export-status" id="teacherWorkloadExportStatus" role="status"></span></div></div><div class="workload-controls"><input id="teacherWorkloadFilter" value="${escapeHtml(state.teacherWorkloadFilter || "")}" placeholder="Search teachers"><select id="teacherWorkloadSort"><option value="name" ${sort === "name" ? "selected" : ""}>Teacher name A-Z</option><option value="total" ${sort === "total" ? "selected" : ""}>Highest workload first</option></select></div><p style="margin-bottom:8px;">Showing ${teachers.length} of ${allTeachers.length} teachers</p><div class="table-wrap"><table class="workload-table"><thead><tr><th>Teacher</th><th>Total lessons</th><th>Classes taught</th></tr></thead><tbody>${teachers.length ? teachers.map(teacher => {
+        const total = teacherLessonTotal(teacher);
+        return `<tr><td class="workload-teacher">${escapeHtml(teacher)}</td><td class="workload-total">${total}</td><td>${teacherClassBreakdownHtml(teacher)}</td></tr>`;
+      }).join("") : `<tr><td colspan="3" class="workload-empty">No teachers match this search.</td></tr>`}</tbody></table></div>`;
+      root.querySelector("#teacherWorkloadFilter").oninput = event => {
+        state.teacherWorkloadFilter = event.target.value;
+        renderTeacherWorkload();
+        const nextFilter = root.querySelector("#teacherWorkloadFilter");
+        nextFilter.focus();
+        nextFilter.setSelectionRange(nextFilter.value.length, nextFilter.value.length);
+        save();
+      };
+      root.querySelector("#teacherWorkloadSort").onchange = event => {
+        state.teacherWorkloadSort = event.target.value;
+        renderTeacherWorkload();
+        save();
+      };
+      root.querySelector("#downloadTeacherWorkload").onclick = () => exportWithStatus(
+        root.querySelector("#downloadTeacherWorkload"),
+        root.querySelector("#teacherWorkloadExportStatus"),
+        () => downloadWorkbook(exportFileName("teacher_workload"), [{ name: "Teacher Workload", rows: rowsForTeacherWorkload(allTeachers.sort()) }])
+      );
+    }
+    function renderTeacherAvailability() {
+      const root = document.getElementById("teacherAvailabilityView");
+      root.innerHTML = `<div class="toolbar"><div><h2>Teachers' Availability</h2><p>Teachers unavailable during each timetable period.</p></div><div class="toolbar-actions"><button id="printTeacherAvailability" type="button">Print availability</button><button class="primary" id="downloadTeacherAvailability" type="button">Export availability Excel</button><span class="export-status" id="teacherAvailabilityExportStatus" role="status"></span></div></div><div class="table-wrap"><table class="timetable availability-table"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day => `<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(period => `<tr><td class="period">${escapeHtml(period.label || "")}</td><td class="time">${escapeHtml(period.time || "")}</td>${days.map(day => teacherAvailabilityCellHtml(period.id, day)).join("")}</tr>`).join("")}</tbody></table></div>`;
+      root.querySelector("#printTeacherAvailability").onclick = () => printTeacherAvailability();
+      root.querySelector("#downloadTeacherAvailability").onclick = () => exportWithStatus(
+        root.querySelector("#downloadTeacherAvailability"),
+        root.querySelector("#teacherAvailabilityExportStatus"),
+        () => downloadWorkbook(exportFileName("teacher_availability"), [{ name: "Teacher Availability", rows: rowsForTeacherAvailability() }])
+      );
+    }
+    function renderArrangementConflicts() {
+      const root = document.getElementById("arrangementConflictView");
+      const conflicts = arrangementConflicts();
+      const teacherCount = conflicts.filter(conflict => conflict.type === "Teacher").length;
+      const roomCount = conflicts.filter(conflict => conflict.type === "Room").length;
+      const missingRoomCount = conflicts.filter(conflict => conflict.type === "Missing room").length;
+      const studentCount = conflicts.filter(conflict => conflict.type === "Student").length;
+      root.innerHTML = `<div class="toolbar"><div><h2>Arrangement Conflicts</h2><p>Teacher, classroom, and student clashes in the timetable.</p></div><div class="toolbar-actions"><button class="primary" id="downloadArrangementConflicts" type="button">Export conflicts Excel</button><span class="export-status" id="arrangementConflictExportStatus" role="status"></span></div></div><div class="conflict-summary"><span><strong>${conflicts.length}</strong>Total</span><span><strong>${teacherCount}</strong>Teacher</span><span><strong>${roomCount}</strong>Room</span><span><strong>${missingRoomCount}</strong>Missing room</span><span><strong>${studentCount}</strong>Student</span></div><div class="table-wrap"><table class="conflict-table"><thead><tr><th>Type</th><th>Day</th><th>Period</th><th>Time</th><th>Teacher / room / student</th><th>Lessons</th></tr></thead><tbody>${conflicts.length ? conflicts.map(conflict => `<tr><td class="conflict-type">${escapeHtml(conflict.type)}</td><td>${escapeHtml(conflict.day)}</td><td>${escapeHtml(conflict.period.label || "")}</td><td>${escapeHtml(conflict.period.time || "")}</td><td class="conflict-resource">${escapeHtml(conflict.resource)}</td><td>${conflictLessonsHtml(conflict)}</td></tr>`).join("") : `<tr><td colspan="6" class="workload-empty">No arrangement conflicts found.</td></tr>`}</tbody></table></div>${conflictSuggestionsHtml(conflicts)}`;
+      root.querySelectorAll("[data-resolve-student-conflict]").forEach(button => button.onclick = () => {
+        const select = button.parentElement.querySelector("select");
+        if (!select.value) return;
+        const [studentId, periodId, day] = button.dataset.resolveStudentConflict.split("|");
+        if (resolveStudentArrangementConflict(studentId, periodId, day, select.value)) render();
+      });
+      root.querySelector("#downloadArrangementConflicts").onclick = () => exportWithStatus(
+        root.querySelector("#downloadArrangementConflicts"),
+        root.querySelector("#arrangementConflictExportStatus"),
+        () => downloadWorkbook(exportFileName("arrangement_conflicts"), [{ name: "Conflicts", rows: rowsForArrangementConflicts(conflicts) }])
+      );
+    }
+    function renderSelfStudyList() {
+      const root = document.getElementById("selfStudyView");
+      root.innerHTML = `<div class="toolbar"><div><h2>Self-Study Name List</h2><p>Students without a scheduled class in each period.</p></div><div class="toolbar-actions"><button class="primary" id="downloadSelfStudyList" type="button">Export self-study Excel</button><span class="export-status" id="selfStudyExportStatus" role="status"></span></div></div><h2 class="timetable-headline">Self-Study Name List</h2><div class="table-wrap"><table class="timetable self-study-table"><thead><tr><th>PERIOD</th><th>TIME</th>${days.map(day => `<th>${day}</th>`).join("")}</tr></thead><tbody>${periods.map(period => `<tr><td class="period">${escapeHtml(period.label || "")}</td><td class="time">${escapeHtml(period.time || "")}</td>${days.map(day => selfStudyCellHtml(period.id, day)).join("")}</tr>`).join("")}</tbody></table></div>`;
+      root.querySelector("#downloadSelfStudyList").onclick = () => exportWithStatus(
+        root.querySelector("#downloadSelfStudyList"),
+        root.querySelector("#selfStudyExportStatus"),
+        () => downloadWorkbook(exportFileName("self_study_name_list"), [{ name: "Self-Study List", rows: rowsForSelfStudyList() }])
+      );
+    }
+    function cellValue(v) { return v && typeof v === "object" ? v.value : v; }
+    function cellFill(v) { return v && typeof v === "object" ? v.fill : ""; }
+    function mini(rows) { return `<div class="mini-wrap"><table class="mini">${rows.slice(0,18).map(r => `<tr>${r.map(v => `<td style="${cellFill(v) ? `background:${cellFill(v)}` : ""}">${escapeHtml(cellValue(v) || "").replace(/\n/g, "<br>")}</td>`).join("")}</tr>`).join("")}</table></div>`; }
+    function escapeHtml(v) { return String(v).replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch])); }
+
+    function crc32(data) { let crc = -1; for (const b of data) { crc ^= b; for (let i=0;i<8;i++) crc = (crc>>>1) ^ (0xedb88320 & -(crc & 1)); } return (crc ^ -1) >>> 0; }
+    function u16(a,v){ a.push(v&255,(v>>>8)&255); } function u32(a,v){ a.push(v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255); }
+    function bytes(s){ return new TextEncoder().encode(s); }
+    function zip(files){ const chunks=[], central=[]; let offset=0; for(const f of files){ const name=bytes(f.name), data=bytes(f.data), sum=crc32(data), local=[]; u32(local,0x04034b50); u16(local,20); u16(local,0); u16(local,0); u16(local,0); u16(local,0); u32(local,sum); u32(local,data.length); u32(local,data.length); u16(local,name.length); u16(local,0); const chunk=new Uint8Array([...local,...name,...data]); chunks.push(chunk); const cen=[]; u32(cen,0x02014b50); u16(cen,20); u16(cen,20); u16(cen,0); u16(cen,0); u16(cen,0); u16(cen,0); u32(cen,sum); u32(cen,data.length); u32(cen,data.length); u16(cen,name.length); u16(cen,0); u16(cen,0); u16(cen,0); u16(cen,0); u32(cen,0); u32(cen,offset); central.push(new Uint8Array([...cen,...name])); offset += chunk.length; } const centralOffset=offset, centralSize=central.reduce((t,c)=>t+c.length,0), end=[]; u32(end,0x06054b50); u16(end,0); u16(end,0); u16(end,files.length); u16(end,files.length); u32(end,centralSize); u32(end,centralOffset); u16(end,0); return new Blob([...chunks,...central,new Uint8Array(end)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); }
+    function columnName(index) {
+      let name = "";
+      for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+      return name;
+    }
+    function cleanHex(color) {
+      const hex = String(color || "").replace("#", "").trim().toUpperCase();
+      return /^[0-9A-F]{6}$/.test(hex) ? hex : "";
+    }
+    function workbookStyles(colors) {
+      const fills = colors.map(color => `<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`).join("");
+      const fillStyles = colors.map((_, i) => `<xf numFmtId="0" fontId="0" fillId="${i + 3}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`).join("");
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><color rgb="FF102A4C"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF173D72"/><name val="Arial"/></font><font><b/><sz val="24"/><color rgb="FF173D72"/><name val="Arial"/></font></fonts><fills count="${colors.length + 3}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/><bgColor indexed="64"/></patternFill></fill>${fills}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF8A94A6"/></left><right style="thin"><color rgb="FF8A94A6"/></right><top style="thin"><color rgb="FF8A94A6"/></top><bottom style="thin"><color rgb="FF8A94A6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${colors.length + 3}"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>${fillStyles}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    }
+    function styleIndex(cell, colorMap, rowIndex) {
+      if (rowIndex === 0) return 2;
+      const fill = cleanHex(cellFill(cell));
+      if (fill && colorMap.has(fill)) return colorMap.get(fill);
+      return rowIndex === 1 ? 1 : 0;
+    }
+    function excelTextUnits(value) {
+      return [...String(value || "")].reduce((total, character) => total + (character.codePointAt(0) > 255 ? 2 : 1), 0);
+    }
+    function excelWrappedLineCount(cell, columnIndex) {
+      const usableWidth = columnIndex === 0 ? 10 : columnIndex === 1 ? 14 : 23;
+      return String(cellValue(cell) || "").split(/\n/).reduce((total, line) => total + Math.max(1, Math.ceil(excelTextUnits(line) / usableWidth)), 0);
+    }
+    function excelRowHeight(row, rowIndex) {
+      if (rowIndex === 0) return 44;
+      if (rowIndex === 1) return 24;
+      const lineCount = Math.max(1, ...row.map((cell, columnIndex) => excelWrappedLineCount(cell, columnIndex)));
+      return Math.max(72, lineCount * 24 + 20);
+    }
+    function sheetMergeRefs(sheet) {
+      const refs = ["A1:G1"];
+      sheet.rows.forEach((row, rowIndex) => row.forEach((cell, columnIndex) => {
+        const rowSpan = cell && typeof cell === "object" ? Number(cell.rowSpan || 1) : 1;
+        if (rowSpan > 1) {
+          const column = columnName(columnIndex);
+          refs.push(`${column}${rowIndex + 1}:${column}${rowIndex + rowSpan}`);
+        }
+      }));
+      return refs;
+    }
+    function cellInlineStringXml(cell) {
+      const richText = cell && typeof cell === "object" && Array.isArray(cell.richText) ? cell.richText : [];
+      if (!richText.length) return `<is><t xml:space="preserve">${escapeHtml(cellValue(cell) || "")}</t></is>`;
+      return `<is>${richText.map(run => {
+        const color = cleanHex(run.color) || "102A4C";
+        const size = Number.isFinite(Number(run.size)) ? Number(run.size) : 11;
+        return `<r><rPr>${run.bold ? "<b/>" : ""}<sz val="${size}"/><color rgb="FF${color}"/><rFont val="Arial"/><family val="2"/></rPr><t xml:space="preserve">${escapeHtml(run.text || "")}</t></r>`;
+      }).join("")}</is>`;
+    }
+    function sheetXml(sheet, colorMap){
+      const merges = sheetMergeRefs(sheet);
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="12" customWidth="1"/><col min="2" max="2" width="16" customWidth="1"/><col min="3" max="7" width="26" customWidth="1"/></cols><sheetData>${sheet.rows.map((r,ri)=>`<row r="${ri+1}" ht="${excelRowHeight(r, ri)}" customHeight="1">${r.map((v,ci)=>`<c r="${columnName(ci)}${ri+1}" s="${styleIndex(v, colorMap, ri)}" t="inlineStr">${cellInlineStringXml(v)}</c>`).join("")}</row>`).join("")}</sheetData><mergeCells count="${merges.length}">${merges.map(ref => `<mergeCell ref="${ref}"/>`).join("")}</mergeCells></worksheet>`;
+    }
+    function safeWorksheetNames(sheets) {
+      const used = new Set();
+      return sheets.map((sheet, index) => {
+        const base = String(sheet.name || `Sheet ${index + 1}`).replace(/[\\/?*\[\]:]/g, " ").replace(/^'+|'+$/g, "").trim() || `Sheet ${index + 1}`;
+        let name = base.slice(0, 31);
+        let suffix = 2;
+        while (used.has(name.toLowerCase())) {
+          const marker = ` (${suffix++})`;
+          name = base.slice(0, 31 - marker.length) + marker;
+        }
+        used.add(name.toLowerCase());
+        return { ...sheet, name };
+      });
+    }
+    let activeDownloadUrl = "";
+    async function downloadWorkbook(fileName, sheets) {
+      sheets = safeWorksheetNames(sheets);
+      const colors = [...new Set(sheets.flatMap(sheet => sheet.rows.flatMap(row => row.map(cell => cleanHex(cellFill(cell))).filter(Boolean))))];
+      const colorMap = new Map(colors.map((color, index) => [color, index + 3]));
+      const wbSheets=sheets.map((s,i)=>`<sheet name="${escapeHtml(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("");
+      const rels=sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("") + `<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`;
+      const types=sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("");
+      const files=[{name:"[Content_Types].xml",data:`<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${types}</Types>`},{name:"_rels/.rels",data:`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},{name:"xl/workbook.xml",data:`<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${wbSheets}</sheets></workbook>`},{name:"xl/_rels/workbook.xml.rels",data:`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels}</Relationships>`},{name:"xl/styles.xml",data:workbookStyles(colors)},...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s,colorMap)}))];
+      const workbook = zip(files);
+      if (typeof window !== "undefined" && typeof window.showSaveFilePicker === "function") {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [{ description: "Excel workbook", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(workbook);
+          await writable.close();
+          return { fileName, sheetCount: sheets.length, size: workbook.size, saved: true };
+        } catch (error) {
+          if (error && error.name === "AbortError") return { fileName, sheetCount: sheets.length, size: workbook.size, cancelled: true };
+        }
+      }
+      if (activeDownloadUrl) URL.revokeObjectURL(activeDownloadUrl);
+      const url = URL.createObjectURL(workbook);
+      activeDownloadUrl = url;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 1000);
+      return { fileName, sheetCount: sheets.length, size: workbook.size, url };
+    }
+    async function exportWithStatus(button, status, exportAction) {
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = "Preparing...";
+      status.textContent = "";
+      try {
+        const result = await exportAction();
+        if (result.cancelled) {
+          status.textContent = "Save cancelled.";
+        } else if (result.saved) {
+          status.textContent = `Saved: ${result.fileName} (${result.sheetCount} sheet${result.sheetCount === 1 ? "" : "s"})`;
+        } else {
+          status.textContent = "If the download did not open, ";
+          const link = document.createElement("a");
+          link.href = result.url;
+          link.download = result.fileName;
+          link.textContent = `click here to save ${result.fileName}`;
+          status.appendChild(link);
+          status.append(` (${result.sheetCount} sheet${result.sheetCount === 1 ? "" : "s"})`);
+        }
+      } catch (error) {
+        status.textContent = "Export failed.";
+        alert(`Could not export the Excel workbook. ${error.message || error}`);
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    }
+    function exportFileName(base) {
+      const now = new Date();
+      const pad = value => String(value).padStart(2, "0");
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      return `${base}_${stamp}.xlsx`;
+    }
+    render();
+  </script>
+</body>
+</html>
